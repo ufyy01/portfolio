@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import GameShell, {
 	GameOverCard,
 	gameBoardSquare,
 	gameChip,
 } from "./gameShell";
 import { sfx } from "@/lib/sfx";
+import { createRng, shuffled, type Rng } from "@/lib/rng";
+import { FLIP_PAIRS, type GameProps } from "@/lib/games";
 
 // Simple emoji icons for pairs (no external deps)
 const ICONS = [
@@ -39,28 +41,21 @@ type Card = {
 	matched: boolean;
 };
 
-function makeDeck(): Card[] {
+function makeDeck(rng: Rng): Card[] {
 	// Duplicate and shuffle
 	const base: Card[] = ICONS.flatMap((icon, i) => [
 		{ id: `${icon}-${i}-a`, icon, flipped: false, matched: false },
 		{ id: `${icon}-${i}-b`, icon, flipped: false, matched: false },
 	]);
-	// Fisher–Yates
-	for (let i = base.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
-		[base[i], base[j]] = [base[j], base[i]];
-	}
-	return base;
+	return shuffled(base, rng);
 }
 
 const TOTAL_TIME = 60; // seconds
 
-type FlipCardProps = {
-	setGame: React.Dispatch<React.SetStateAction<string | null>>;
-};
-
-const FlipCard: React.FC<FlipCardProps> = ({ setGame }) => {
-	const [deck, setDeck] = useState<Card[]>(() => makeDeck());
+const FlipCard = ({ session, onRestart, onBack }: GameProps) => {
+	const [deck, setDeck] = useState<Card[]>(() =>
+		makeDeck(createRng(session.seed)),
+	);
 	const [firstPick, setFirstPick] = useState<string | null>(null);
 	const [secondPick, setSecondPick] = useState<string | null>(null);
 	const [locked, setLocked] = useState(false);
@@ -97,19 +92,6 @@ const FlipCard: React.FC<FlipCardProps> = ({ setGame }) => {
 			timerRef.current = null;
 		}
 	}, [gameOver]);
-
-	function resetGame() {
-		setDeck(makeDeck());
-		setFirstPick(null);
-		setSecondPick(null);
-		setLocked(false);
-		setTimeLeft(TOTAL_TIME);
-		setStarted(false);
-		if (timerRef.current) {
-			clearInterval(timerRef.current);
-			timerRef.current = null;
-		}
-	}
 
 	function revealCard(cardId: string) {
 		setDeck((prev) =>
@@ -167,10 +149,10 @@ const FlipCard: React.FC<FlipCardProps> = ({ setGame }) => {
 
 	return (
 		<GameShell
-			title="Flip Match"
+			title="Flip the Card"
 			hint="Turn two cards over. Find every pair before the clock runs out."
-			onRestart={resetGame}
-			onBack={() => setGame(null)}
+			onRestart={onRestart}
+			onBack={onBack}
 			status={
 				<>
 					<span
@@ -191,14 +173,16 @@ const FlipCard: React.FC<FlipCardProps> = ({ setGame }) => {
 			overlay={
 				gameOver ? (
 					<GameOverCard
+						session={session}
+						score={allMatched ? FLIP_PAIRS + timeLeft : matchedPairs}
 						won={allMatched}
 						message={
 							allMatched
 								? `Amazing! You finished with ${timeLeft}s left.`
-								: `You matched ${matchedPairs} of ${ICONS.length} pairs — try again and beat the clock.`
+								: `You matched ${matchedPairs} of ${ICONS.length} pairs.`
 						}
-						onRestart={resetGame}
-						onBack={() => setGame(null)}
+						onRestart={onRestart}
+						onBack={onBack}
 					/>
 				) : null
 			}>

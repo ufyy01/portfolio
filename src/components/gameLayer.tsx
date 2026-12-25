@@ -47,6 +47,7 @@ const GameLayer = ({ muted, onToggleMute, showIntro }: GameLayerProps) => {
 	const boardName = gameContext?.boardName || "start";
 	const isWalking = gameContext?.isWalking || false;
 	const visitorType = gameContext?.visitorType;
+	const showMore = gameContext?.showMore || false;
 
 	// Only the panel that was landed on is built. The map used to be an object of
 	// elements, so all five were constructed on every render to use one.
@@ -56,7 +57,13 @@ const GameLayer = ({ muted, onToggleMute, showIntro }: GameLayerProps) => {
 		<>
 			{/* One dock: the sound toggle and the menu trigger share a single
 			    surface, and the panel is what the menu list anchors to. */}
-			<div className={cn(hudPanel, "absolute top-4 right-4 z-[6000]")}>
+			<div
+				className={cn(
+					hudPanel,
+					"absolute top-4 right-4 z-[6000]",
+					// On a phone the dock lands on top of an open panel's own controls.
+					showMore && "max-md:hidden",
+				)}>
 				<HudButton
 					icon={
 						muted
@@ -73,7 +80,10 @@ const GameLayer = ({ muted, onToggleMute, showIntro }: GameLayerProps) => {
 			{/* Not while the intro is still exiting: the scene mounts behind it, so
 			    the popup would spend its whole slide-in hidden and be revealed
 			    already sitting there. */}
-			{showCloudPopup && !isWalking && !showIntro && <CloudPopup />}
+			{/* Nor over an open panel, which a challenge link arrives with. */}
+			{showCloudPopup && !isWalking && !showIntro && !showMore && (
+				<CloudPopup />
+			)}
 			{/* Mounted through the walk, not around it: it owns the timer that clears
 			    its own flag, and unmounting mid-count left the flag set so the notice
 			    reappeared after the next move. It hides itself while walking. */}

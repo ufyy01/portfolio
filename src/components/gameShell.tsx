@@ -1,11 +1,20 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { Button } from "./ui/button";
 import { drawerHeading } from "@/lib/drawerStyles";
 import { sfx } from "@/lib/sfx";
+import {
+	challengeUrl,
+	dailyResultText,
+	dailyUrl,
+	gameInfo,
+	type GameSession,
+} from "@/lib/games";
+import { recordDaily, recordScore } from "@/lib/gameScores";
+import ShareButton from "./shareButton";
 
 /**
- * One stage for all three mini-games.
+ * One stage for all the mini-games.
  *
  * Every game used to lay itself out as a tall column inside the drawer's scroll
  * container, with a board built from fixed pixel cells — so on a phone the board
@@ -105,48 +114,111 @@ const GameShell = ({
 );
 
 type GameOverCardProps = {
+	session: GameSession;
+	/** In the game's own terms; see `describe` in lib/games. */
+	score: number;
 	won: boolean;
+	/** Both default to the timed games' "won" and "time's up". */
+	icon?: string;
+	title?: string;
 	message: string;
 	onRestart: () => void;
 	onBack: () => void;
 };
 
+/** How a finished round is announced once a challenge or a best is in play. */
+function verdict(score: number, target: number | undefined) {
+	if (target === undefined) return null;
+	if (score > target) return { icon: "🏆", title: "Challenge beaten!" };
+	if (score === target) return { icon: "🤝", title: "Dead heat!" };
+	return { icon: "😤", title: "Not this time!" };
+}
+
 /**
  * Absolute, not fixed: vaul transforms the drawer, and a `fixed` child of a
  * transformed element is positioned against that element anyway — so the old
  * `fixed inset-0` overlays only looked right by accident.
+ *
+ * Every game ends through this card, so scores, challenges and sharing are
+ * wired here once rather than in each of them.
  */
 export const GameOverCard = ({
+	session,
+	score,
 	won,
+	icon,
+	title,
 	message,
 	onRestart,
 	onBack,
 }: GameOverCardProps) => {
-	// Every game ends through this card, so the flourish only needs wiring once.
+	const { game, target, daily } = session;
+	const info = gameInfo(game);
+	const outcome = verdict(score, target);
+	const happy = target === undefined ? won : score >= target;
+
+	const [result, setResult] = useState({ isBest: false, dailyStands: score });
+
 	useEffect(() => {
-		sfx.play(won ? "win" : "lose");
-	}, [won]);
+		sfx.play(happy ? "win" : "lose");
+		setResult({
+			isBest: recordScore(game, score),
+			dailyStands: daily ? recordDaily(daily, score) : score,
+		});
+		// The card mounts once per finished round, with its score already final.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	return (
 		<div className="absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-slate-900/50 p-4 backdrop-blur-sm">
-		<div className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-xl">
-			<div className="text-5xl">{won ? "🎉" : "⏰"}</div>
-			<h3 className={`${drawerHeading} mt-2 text-2xl`}>
-				{won ? "You did it!" : "Time's up!"}
-			</h3>
-			<p className="mt-2 text-slate-600">{message}</p>
-			<div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-				<Button
-					size="lg"
-					onClick={onRestart}
-					className="bg-[#fc045c] font-fraunces text-lg italic text-white hover:bg-[#d0034c]">
-					Play again
-				</Button>
-				<Button
-					size="lg"
-					onClick={onBack}
-					className="border border-orange-700/20 bg-white font-fraunces text-lg italic text-orange-700 hover:bg-orange-50">
-					Back to games
+			<div className="no-scrollbar max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 text-center shadow-xl">
+				<div className="text-5xl">{outcome?.icon ?? icon ?? (won ? "🎉" : "⏰")}</div>
+				<h3 className={`${drawerHeading} mt-2 text-2xl`}>
+					{outcome?.title ?? title ?? (won ? "You did it!" : "Time's up!")}
+				</h3>
+				<p className="mt-2 text-slate-600">{message}</p>
+				{target !== undefined && (
+					<p className="mt-1 text-slate-600">
+						Your friend {info.describe(target)}.
+					</p>
+				)}
+				{result.isBest && (
+					<p className="mt-2 font-semibold text-emerald-700">
+						That's your best yet!
+					</p>
+				)}
+				{daily && result.dailyStands !== score && (
+					<p className="mt-2 text-sm text-slate-500">
+						Your first try today counts: {result.dailyStands}.
+					</p>
+				)}
+				<div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+					{daily ? (
+						<ShareButton
+							label="Share my result"
+							text={dailyResultText(daily, result.dailyStands)}
+							url={dailyUrl()}
+						/>
+					) : (
+						score > 0 && (
+							<ShareButton
+								label="Challenge a friend"
+								text={`${info.icon} I ${info.describe(score)} in ${info.name}. Beat me:`}
+								url={challengeUrl(session, score)}
+							/>
+						)
+					)}
+					<Button
+						size="lg"
+						onClick={onRestart}
+						className="border border-[#fc045c]/30 bg-white font-fraunces text-lg italic text-[#fc045c] hover:bg-[#fc045c]/10">
+						{daily ? "Play a new grid" : "Play again"}
+					</Button>
+					<Button
+						size="lg"
+						onClick={onBack}
+						className="border border-orange-700/20 bg-white font-fraunces text-lg italic text-orange-700 hover:bg-orange-50">
+						Back to games
 					</Button>
 				</div>
 			</div>

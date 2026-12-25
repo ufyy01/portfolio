@@ -20,6 +20,7 @@ import Seo from "@/components/Seo";
 import { useAmbientAudio } from "@/lib/useAmbientAudio";
 import { sfx } from "@/lib/sfx";
 import { routeForPath, type BoardRoute } from "@/lib/boardRoutes";
+import { sessionFromUrl } from "@/lib/games";
 import { readVisitor, rememberVisit } from "@/lib/visitorMemory";
 
 // The HUD, the popups and the five board panels are all post-click. Importing
@@ -161,6 +162,13 @@ const RootLayout = () => {
 		setBoardPosition?.(entryRoute.position);
 		setBoardName?.(entryRoute.boardName);
 		setPlaying(true);
+		// A challenge or daily link was sent to be played, so open on it.
+		if (
+			entryRoute.boardName === "controller" &&
+			sessionFromUrl(window.location.search)
+		) {
+			gameContext?.setShowMore(true);
+		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

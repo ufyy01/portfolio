@@ -1,54 +1,55 @@
-# React + TypeScript + Vite
+# Ufuoma Ohwo — portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A portfolio you play. Roll the dice, walk a 3D board, and each tile opens a part
+of my work: projects, skills, resume, contact and six mini-games.
 
-Currently, two official plugins are available:
+Live at [ufuomaohwo.online](https://www.ufuomaohwo.online).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Run it
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```sh
+npm install
+npm run dev       # dev server
+npm run build     # type-check and production build into dist/
+npm run preview   # serve the production build
+npm run lint
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+`dev` and `build` first run `scripts/optimize-clouds.mjs`, which generates the
+responsive cloud images from the masters in `public/images`. The generated files
+are not committed.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## How it fits together
 
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
-```
+- **Stack:** React 19, TypeScript, Three.js through React Three Fiber, GSAP,
+  Tailwind CSS, Vite. Deployed on Vercel.
+- **`src/layouts/Rootlayout.tsx`** — the intro, the hand-over to the board, sound.
+  The 3D scene is a separate chunk, fetched once the visitor first interacts.
+- **`src/components/model.tsx`** — the character: dice rolls, walking, arriving.
+  Tile positions are in `src/lib/boardPath.ts`.
+- **`src/pages/`** — the panels each tile opens. Projects are the `PROJECTS` list
+  in `Projects.tsx`.
+- **`src/lib/boardRoutes.ts`** — tiles with their own address, such as `/resume`.
+
+## Games
+
+Each game takes a `GameSession` (`src/lib/games.ts`) and deals from its seed, so
+the same seed always gives the same round. That is what makes these links work:
+
+- `/games?play=<game>&seed=<seed>&beat=<score>` — a challenge from a friend
+- `/games?daily` — the day's Word Shuffle, the same for everyone
+
+Best scores and the daily result stay in the visitor's own browser.
+To add a game, add it to `GAMES` and to `GAME_COMPONENTS` in
+`src/pages/Controller.tsx`; scoring and sharing come with `GameOverCard`.
+
+## Link previews
+
+Preview crawlers don't run JavaScript, so `vite.config.ts` writes an HTML file
+per route with its own title, description and image. The text comes from
+`boardRoutes.ts` and `siteMeta.ts`; a new route is picked up automatically.
+
+## Animations
+
+`public/animations/*.glb` hold animation clips only, with no mesh. They were
+converted from Mixamo FBX files, resampled and Meshopt-compressed.

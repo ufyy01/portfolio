@@ -65,7 +65,7 @@ export const BOARD_ROUTES: BoardRoute[] = [
 		boardName: "controller",
 		title: "Games | Ufuoma Ohwo, Software Developer",
 		description:
-			"Three small games hidden in a portfolio: Flip the Card, Word Shuffle and Alphabet Sudoku.",
+			"Six small games hidden in a portfolio, a new daily puzzle, and links to challenge a friend.",
 	},
 ];
 
