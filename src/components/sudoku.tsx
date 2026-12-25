@@ -1,4 +1,4 @@
-import React, {
+import {
 	useCallback,
 	useEffect,
 	useMemo,
@@ -11,6 +11,8 @@ import GameShell, {
 	gameBoardSquare,
 	gameChip,
 } from "./gameShell";
+import { createRng, shuffled, type Rng } from "@/lib/rng";
+import type { GameProps } from "@/lib/games";
 
 // Alphabet Sudoku uses A–I instead of 1–9
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I"] as const;
@@ -53,10 +55,26 @@ const START_TIME = 300; // seconds (5 minutes)
 
 type Position = { r: number; c: number };
 
-function buildInitialGrid(): Grid {
-	return SOLUTION.map((row, r) =>
-		row.map((letter, c) => ({
-			value: MASK[r][c] ? letter : "",
+/** 0–8 with the thirds shuffled, and the three lines inside each third. */
+const shuffledLines = (rng: Rng) =>
+	shuffled([0, 1, 2], rng).flatMap((band) =>
+		shuffled([0, 1, 2], rng).map((line) => band * 3 + line),
+	);
+
+/**
+ * A new puzzle out of the one above: swapping letters, and rows or columns
+ * within their thirds, always leaves a valid sudoku. The blanks move along with
+ * the rows, so it stays exactly as hard.
+ */
+function buildInitialGrid(rng: Rng): Grid {
+	const letters = shuffled(LETTERS, rng);
+	const rows = shuffledLines(rng);
+	const cols = shuffledLines(rng);
+	return rows.map((r) =>
+		cols.map((c) => ({
+			value: MASK[r][c]
+				? letters[LETTERS.indexOf(SOLUTION[r][c] as (typeof LETTERS)[number])]
+				: "",
 			fixed: MASK[r][c],
 		})),
 	);
@@ -74,26 +92,33 @@ function firstOpenCell(grid: Grid): Position | null {
 	return null;
 }
 
-type SudokuProps = {
-	setGame: React.Dispatch<React.SetStateAction<string | null>>;
-};
-
-const Sudoku: React.FC<SudokuProps> = ({ setGame }) => {
-	const [grid, setGrid] = useState<Grid>(() => buildInitialGrid());
+const Sudoku = ({ session, onRestart, onBack }: GameProps) => {
+	const [grid, setGrid] = useState<Grid>(() =>
+		buildInitialGrid(createRng(session.seed)),
+	);
 	const [selected, setSelected] = useState<Position | null>(() =>
-		firstOpenCell(buildInitialGrid()),
+		firstOpenCell(grid),
 	);
 	const [timeLeft, setTimeLeft] = useState<number>(START_TIME);
 	const [started, setStarted] = useState<boolean>(false);
 	const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+	// Checked by the rules rather than against an answer: if a grid can be finished
+	// more than one way, every right way should count.
 	const solved = useMemo(() => {
-		for (let r = 0; r < 9; r++) {
-			for (let c = 0; c < 9; c++) {
-				if (grid[r][c].value !== SOLUTION[r][c]) return false;
-			}
-		}
-		return true;
+		const complete = (cells: Cell[]) =>
+			new Set(cells.map((cell) => cell.value).filter(Boolean)).size === 9;
+		return LETTERS.every((_, i) => {
+			const top = Math.floor(i / 3) * 3;
+			const left = (i % 3) * 3;
+			return (
+				complete(grid[i]) &&
+				complete(grid.map((row) => row[i])) &&
+				complete(
+					grid.slice(top, top + 3).flatMap((row) => row.slice(left, left + 3)),
+				)
+			);
+		});
 	}, [grid]);
 
 	const gameOver = timeLeft <= 0 || solved;
@@ -120,18 +145,6 @@ const Sudoku: React.FC<SudokuProps> = ({ setGame }) => {
 			timerRef.current = null;
 		}
 	}, [gameOver]);
-
-	function resetGame() {
-		const fresh = buildInitialGrid();
-		setGrid(fresh);
-		setSelected(firstOpenCell(fresh));
-		setTimeLeft(START_TIME);
-		setStarted(false);
-		if (timerRef.current) {
-			clearInterval(timerRef.current);
-			timerRef.current = null;
-		}
-	}
 
 	/**
 	 * Letters land through the pad or a hardware keyboard — never through a text
@@ -239,8 +252,8 @@ const Sudoku: React.FC<SudokuProps> = ({ setGame }) => {
 		<GameShell
 			title="Alphabet Sudoku"
 			hint="Tap a square, then pick a letter."
-			onRestart={resetGame}
-			onBack={() => setGame(null)}
+			onRestart={onRestart}
+			onBack={onBack}
 			status={
 				<span
 					className={`${gameChip} ${
@@ -279,14 +292,16 @@ const Sudoku: React.FC<SudokuProps> = ({ setGame }) => {
 			overlay={
 				gameOver ? (
 					<GameOverCard
+						session={session}
+						score={solved ? timeLeft : 0}
 						won={solved}
 						message={
 							solved
 								? `Amazing work — finished with ${formatTime(timeLeft)} left.`
-								: "Try again and beat the clock."
+								: "So close. The clock got there first."
 						}
-						onRestart={resetGame}
-						onBack={() => setGame(null)}
+						onRestart={onRestart}
+						onBack={onBack}
 					/>
 				) : null
 			}>

@@ -117,6 +117,28 @@ class Sfx {
 		source.start(at);
 	}
 
+	/** One of the Talking Drum's four voices: a skin note bending as it's squeezed. */
+	drum(pad: number) {
+		if (this.muted) return;
+		const audio = this.audio();
+		if (!audio) return;
+		const { ctx, master } = audio;
+		const freq = [130.81, 164.81, 196, 261.63][pad] ?? 130.81;
+		this.knock(ctx, master, {
+			at: ctx.currentTime,
+			duration: 0.04,
+			freq: freq * 6,
+			gain: 0.5,
+		});
+		this.tone(ctx, master, {
+			freq: freq * 1.35,
+			at: ctx.currentTime,
+			duration: 0.32,
+			gain: 0.9,
+			glideTo: freq,
+		});
+	}
+
 	/**
 	 * `seconds` is only read by "roll", which has to last exactly as long as the
 	 * die is tumbling — the caller owns that timing, so it passes it in rather

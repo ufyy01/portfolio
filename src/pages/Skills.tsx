@@ -303,7 +303,7 @@ const Skills = () => {
 							I'm a software engineer specializing in frontend and mobile, built
 							on JavaScript and TypeScript. I've shipped high-traffic ordering
 							sites with Vue and Nuxt, product surfaces and internal dashboards
-							with React and Next.js, and a live Android app with React Native —
+							with React and Next.js, and live iOS and Android apps with React Native —
 							backing them with my own Node and Express APIs when the work calls
 							for it. I care about the numbers as much as the pixels.
 						</DrawerDescription>

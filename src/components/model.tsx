@@ -12,26 +12,19 @@ import {
 
 // --- Drei / R3F ---
 import { useFrame, useThree } from "@react-three/fiber";
-import {
-	useFBX,
-	useAnimations,
-	// useEnvironment,
-	// Environment,
-} from "@react-three/drei";
-// import sunsetUrl from "@pmndrs/assets/hdri/venice_sunset_1k.hdr?url";
+import { useAnimations, useGLTF } from "@react-three/drei";
 
 // --- Internal components ---
-import { Formal } from "./formal";
-import { Dev } from "./dev";
-import { Casual } from "./Casual";
+import VisitorFigure from "./visitorFigure";
 import ExtraAnimations from "./extraAnimations";
 
 // --- Context ---
 import { GameContext } from "@/context/gameContext";
 import { sfx } from "@/lib/sfx";
-
-//preloading drei environment
-// useEnvironment.preload({ files: sunsetUrl });
+import { countSetback } from "@/lib/journey";
+import { buildClockwisePath, meshPosition } from "@/lib/boardPath";
+import { useCrossfade, WALK_SPEED } from "@/lib/useCrossfade";
+import { useWalkCamera } from "@/lib/useWalkCamera";
 
 const Model = () => {
 	// --- Context and state ---
@@ -77,22 +70,15 @@ const Model = () => {
 	const origCamPos = useRef(camera.position.clone());
 	origCamPos.current.z *= 1;
 	origCamPos.current.x *= 1;
-	const zoomedInPos = useMemo(() => {
-		const { x, y, z } = origCamPos.current;
-		return new THREE.Vector3(x * 0.5, y * 0.5, z * 0.5);
-	}, []);
 
 	// --- Animation/model state ---
 	const [animation, setAnimation] = useState("Idle");
 
-	// --- Animation loading & renaming ---
+	// --- Animation loading ---
 	// Only the two the character needs the moment it appears. The other seven are
 	// fetched by ExtraAnimations once the board is up — see the note in that file.
-	const { animations: idleAnimation } = useFBX("/animations/Idle.fbx");
-	const { animations: walkAnimation } = useFBX("/animations/Walkk.fbx");
-
-	idleAnimation[0].name = "Idle";
-	walkAnimation[0].name = "Walk";
+	const { animations: idleAnimation } = useGLTF("/animations/idle.glb");
+	const { animations: walkAnimation } = useGLTF("/animations/walk.glb");
 
 	const [extraClips, setExtraClips] = useState<THREE.AnimationClip[]>([]);
 
@@ -129,58 +115,6 @@ const Model = () => {
 			}
 		};
 	}, [boardPosition]);
-	// --- Helper: meshPosition ---
-	function meshPosition(boardPosition: number) {
-		switch (boardPosition) {
-			case 0:
-				return { position: { x: -3.5, y: 0.1, z: 3.5 }, name: "start" };
-			case 1:
-				return { position: { x: -1, y: 0.1, z: 3.5 }, name: "rollAgain" };
-			case 2:
-				return { position: { x: 1, y: 0.1, z: 3.5 }, name: "about" };
-			case 3:
-				return { position: { x: 3.2, y: 0.1, z: 3.5 }, name: "laptop" };
-			case 4:
-				return { position: { x: 3, y: 0.1, z: 1 }, name: "skills" };
-			case 5:
-				return { position: { x: 3, y: 0.1, z: -1 }, name: "projects" };
-			case 6:
-				return { position: { x: 3, y: 0.1, z: -3 }, name: "backToStart" };
-			case 7:
-				return { position: { x: 1, y: 0.1, z: -3 }, name: "headset" };
-			case 8:
-				return { position: { x: -1, y: 0.1, z: -3 }, name: "contact" };
-			case 9:
-				return { position: { x: -3.5, y: 0.1, z: -3 }, name: "jumpAhead" };
-			case 10:
-				return { position: { x: -3.5, y: 0.1, z: -1 }, name: "controller" };
-			case 11:
-				return { position: { x: -3.5, y: 0.1, z: 1.5 }, name: "resume" };
-			case 12:
-				return { position: { x: -3.5, y: 0.1, z: 3.5 }, name: "gameOver" };
-			case 13:
-				return { position: { x: 0, y: 0.1, z: 0 }, name: "special" };
-			default:
-				return { position: { x: -3.5, y: 0.1, z: 3.5 }, name: "default" };
-		}
-	}
-
-	// --- Helper: build a clockwise path from one tile to another (0..12 ring, with 13 treated as jump-to-0) ---
-	function buildClockwisePath(from: number, to: number) {
-		const ring = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-		const start = from === 13 ? 0 : from;
-		const path: number[] = [start];
-		// advance clockwise until we reach `to`
-		while (true) {
-			const next =
-				ring[(ring.indexOf(path[path.length - 1]) + 1) % ring.length];
-			path.push(next);
-			if (next === to) break;
-			// safety guard
-			if (path.length > 30) break;
-		}
-		return path; // includes `from` as first element and `to` as last element
-	}
 
 	// --- Camera follow logic (horizontal only, no zoom logic here) ---
 	const smoothFollow = () => {
@@ -416,120 +350,18 @@ const Model = () => {
 		}
 	}, [animation, setIsWalking]);
 
-	// --- Animation: crossfade/looping logic ---
-	useEffect(() => {
-		// Prevent resetting walk cycle when continuing to walk between tiles,
-		// but ensure the walk action is playing
-		if (animation === "Walk" && prevActionRef.current === "Walk") {
-			const walkAction = actions["Walk"];
-			if (walkAction && !walkAction.isRunning()) {
-				walkAction.play();
-			}
-			return;
-		}
-		const action = actions[animation];
-		const prevAction = actions[prevActionRef.current];
-		const isIdleEase = prevActionRef.current === "Walk" && animation === "Idle";
-		const fadeDuration = isIdleEase ? 0.6 : 0.2;
-		if (!action) return;
-		if (animation === "Walk" || animation === "Idle") {
-			action.setLoop(THREE.LoopRepeat, Infinity);
-			action.clampWhenFinished = false;
-		} else {
-			action.setLoop(THREE.LoopOnce, 1);
-			action.clampWhenFinished = true;
-		}
-		if (prevAction && prevAction !== action) {
-			prevAction.fadeOut(fadeDuration);
-			action
-				.reset()
-				.setEffectiveTimeScale(animation === "Walk" ? walkSpeed : 1)
-				.setEffectiveWeight(1)
-				.fadeIn(fadeDuration)
-				.play();
-		} else {
-			action
-				.reset()
-				.setEffectiveTimeScale(animation === "Walk" ? walkSpeed : 1)
-				.setEffectiveWeight(1)
-				.fadeIn(fadeDuration)
-				.play();
-		}
-		prevActionRef.current = animation;
-	}, [animation, actions]);
+	useCrossfade(animation, actions, prevActionRef);
 
-	// --- Camera: tween on special animations ---
-	useEffect(() => {
-		if (!camera) return;
-		gsap.killTweensOf(camera.position);
-		let timer: NodeJS.Timeout;
-		if (animation === "Walk") {
-			timer = setTimeout(() => {
-				// --- Patch: Reset camera if at position 0 or 12 ---
-				const resetCameraPositions = [0, 12];
-				if (resetCameraPositions.includes(boardPositionRef.current as number)) {
-					gsap.to(camera.position, {
-						x: origCamPos.current.x,
-						y: origCamPos.current.y,
-						z: origCamPos.current.z,
-						duration: 1.5,
-						ease: "power2.inOut",
-						onUpdate: () => {
-							if (meshRef.current) {
-								const modelPos = meshRef.current.position.clone();
-								camera.lookAt(modelPos.x, modelPos.y + 0.5, modelPos.z);
-							}
-						},
-					});
-					return;
-				}
-
-				if (boardPositionRef.current === 12) return;
-
-				const isTile10 = boardPositionRef.current === 10;
-				// --- Reduced zoom logic for positions 6, 7, 8, 9, and special for tile 10 ---
-				const reducedZoom = [6, 7, 8, 9].includes(
-					boardPositionRef.current as number
-				);
-				const zoomZ = isTile10 ? 2 : reducedZoom ? -2 : 4;
-				const zoomX = isTile10 ? 1.5 : 2.5;
-				const modelPos = meshRef.current!.position;
-				const adjustedZoomX = Math.abs(zoomX);
-
-				const distanceToTarget = meshRef.current!.position.distanceTo(
-					targetPos.current
-				);
-				if (distanceToTarget < 0.5) return;
-
-				// Camera zoom/position logic with dynamic Y offset based on model's vertical center
-				const yOffset = (camera.position.z - modelPos.z) * 0.3 + modelPos.y;
-
-				gsap.to(camera.position, {
-					x: modelPos.x + adjustedZoomX,
-					y: yOffset,
-					z: modelPos.z + zoomZ,
-					duration: isTile10 ? 1.8 : 1.5,
-					ease: isTile10 ? "power3.out" : "power2.inOut",
-					overwrite: "auto",
-					onUpdate: () => {
-						if (meshRef.current) {
-							const modelPos = meshRef.current.position.clone();
-							camera.lookAt(modelPos.x, modelPos.y + 0.5, modelPos.z);
-						}
-						// camera.updateProjectionMatrix();
-					},
-				});
-			}, 1000);
-		}
-		return () => {
-			clearTimeout(timer);
-		};
-	}, [animation, camera, zoomedInPos, origCamPos]);
+	useWalkCamera({
+		animation,
+		camera,
+		meshRef,
+		targetPos,
+		boardPositionRef,
+		origCamPos,
+	});
 
 	// --- Smooth movement & arrival detection ---
-	const walkSpeed = 1.2;
-	// const rotationLerpSpeed = 5.0;
-
 	useFrame((_, delta) => {
 		if (!meshRef.current) return;
 		const current = meshRef.current.position;
@@ -607,7 +439,6 @@ const Model = () => {
 		if (animation !== "Walk") {
 			setAnimation("Walk");
 		}
-		// const step = walkSpeed * delta;
 		const diffX = targetPos.current.x - current.x;
 		const diffZ = targetPos.current.z - current.z;
 
@@ -615,7 +446,7 @@ const Model = () => {
 		if (distanceTotal > arrivalThreshold) {
 			// Compute direction vector
 			const direction = targetPos.current.clone().sub(current).normalize();
-			const moveDist = walkSpeed * delta;
+			const moveDist = WALK_SPEED * delta;
 			if (moveDist < distanceTotal) {
 				// Move by fixed step toward target
 				current.add(direction.multiplyScalar(moveDist));
@@ -758,6 +589,7 @@ const Model = () => {
 				}
 				break;
 			case 6:
+				countSetback();
 				setAnimation("Defeated");
 				if (actions["Defeated"]) {
 					const clip = actions["Defeated"].getClip();
@@ -876,46 +708,19 @@ const Model = () => {
 	// --- Render ---
 	return (
 		<>
-			{/* <Environment files={sunsetUrl} /> */}
-			<ambientLight intensity={2.5} />
-			<pointLight position={[3, 5, 5]} intensity={1} />
 			{/* Its own boundary: while these are in flight the character is already
 			    standing on the board, idling, and must not be suspended with them. */}
 			<Suspense fallback={null}>
 				<ExtraAnimations onLoaded={setExtraClips} />
 			</Suspense>
-			{visitorType === "recruiter" && (
-				<Formal
-					ref={meshRef}
-					position={[-3.5, 0.1, 3.5]}
-					castShadow
-					receiveShadow
-				/>
-			)}
-			{visitorType === "developer" && (
-				<Dev
-					ref={meshRef}
-					position={[-3.5, 0.1, 3.5]}
-					castShadow
-					receiveShadow
-				/>
-			)}
-			{visitorType === "other" && (
-				<Casual
-					ref={meshRef}
-					position={[-3.5, 0.1, 3.5]}
-					castShadow
-					receiveShadow
-				/>
-			)}
+			<VisitorFigure ref={meshRef} visitorType={visitorType} />
 		</>
 	);
 };
 
 export default Model;
 
-// Only these two are warmed ahead of the click. Preloading all nine here is what
-// put 10.3MB in front of the intro's "explore" button, since useProgress counts
-// every one of them and the button waits on it reaching 100.
-useFBX.preload("/animations/Idle.fbx");
-useFBX.preload("/animations/Walkk.fbx");
+// Only these two are warmed ahead of the click: useProgress counts every preload,
+// and the intro's button waits on it reaching 100.
+useGLTF.preload("/animations/idle.glb");
+useGLTF.preload("/animations/walk.glb");

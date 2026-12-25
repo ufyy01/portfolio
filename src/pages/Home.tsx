@@ -3,12 +3,18 @@ import { Suspense } from "react";
 // intro, and the preloads it needs to catch run at the module scope of the
 // imports below.
 import "@/lib/sceneProgress";
-import { Float, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
+import { NeutralToneMapping } from "three";
 import Dice from "../components/dice";
 import Model from "../components/model";
 import Board from "../components/board";
+import BoardMotion from "../components/boardMotion";
+import OpeningShot from "../components/openingShot";
+import SceneLights from "../components/sceneLights";
 import SceneReady from "../components/sceneReady";
+import TileObjects from "../components/tileObjects";
+import SnapshotCamera from "../components/snapshotCamera";
 
 import { useIsMobile } from "@/lib/useMoble";
 function Home() {
@@ -23,6 +29,8 @@ function Home() {
 					position: isMobile ? [-20, 3, 20] : [-15, 1, 15],
 					fov: isMobile ? 50 : 30,
 				}}
+				// Keeps colours as drawn; the default film curve greys the whites.
+				gl={{ toneMapping: NeutralToneMapping }}
 				shadows>
 				<OrbitControls
 					makeDefault
@@ -40,17 +48,19 @@ function Home() {
 				{/* Keeps a suspending asset inside the canvas. Without it the nearest
 				    boundary is the route's, so one late model would tear down the whole
 				    Canvas and rebuild the WebGL context behind the intro. */}
+				<SceneLights />
 				<Suspense fallback={null}>
-					<Float>
-						<ambientLight intensity={0.2} />
-
+					<BoardMotion>
 						<Dice />
 						<Model />
 						<Board />
-					</Float>
+						<TileObjects />
+					</BoardMotion>
+					<OpeningShot />
 					{/* Inside the boundary on purpose: it should only report a frame
 					    once the board and figure are in it, not while they suspend. */}
 					<SceneReady />
+					<SnapshotCamera />
 				</Suspense>
 			</Canvas>
 		</div>

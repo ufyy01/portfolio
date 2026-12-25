@@ -1,5 +1,4 @@
-import { useState, useRef, useEffect, useContext, useMemo } from "react";
-import { GameContext } from "@/context/gameContext";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { drawerSheet } from "@/lib/drawerStyles";
 import GameShell, {
 	GameOverCard,
@@ -7,6 +6,8 @@ import GameShell, {
 	gameChip,
 } from "./gameShell";
 import { sfx } from "@/lib/sfx";
+import { createRng, randomInt, shuffled, type Rng } from "@/lib/rng";
+import type { GameProps, WordPool } from "@/lib/games";
 
 const GRID_SIZE = 10;
 /**
@@ -124,6 +125,12 @@ const HIDDEN_WORDS_OTHER = [
 	"bag",
 ];
 
+const WORD_POOLS: Record<WordPool, string[]> = {
+	recruiter: HIDDEN_WORDS_RECRUITER,
+	developer: HIDDEN_WORDS,
+	other: HIDDEN_WORDS_OTHER,
+};
+
 /** One word hidden in the grid, and exactly which cells it occupies. */
 type Placement = {
 	id: number;
@@ -152,17 +159,8 @@ const DIRECTIONS: [number, number][] = [
 	[1, 0], // down
 ];
 
-const generateRandomLetter = () =>
-	String.fromCharCode(65 + Math.floor(Math.random() * 26));
-
-const shuffled = <T,>(items: T[]): T[] => {
-	const copy = [...items];
-	for (let i = copy.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
-		[copy[i], copy[j]] = [copy[j], copy[i]];
-	}
-	return copy;
-};
+const randomLetter = (rng: Rng) =>
+	String.fromCharCode(65 + randomInt(rng, 26));
 
 /**
  * The cells that are spoken for: every letter of every word still in play. A new
@@ -187,13 +185,14 @@ const hideWord = (
 	letters: string[][],
 	word: string,
 	locked: Map<string, string>,
+	rng: Rng,
 ): [number, number][] | null => {
 	const upper = word.toUpperCase();
 
 	for (let attempt = 0; attempt < 200; attempt++) {
-		const [dRow, dCol] = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
-		const startRow = Math.floor(Math.random() * GRID_SIZE);
-		const startCol = Math.floor(Math.random() * GRID_SIZE);
+		const [dRow, dCol] = DIRECTIONS[randomInt(rng, DIRECTIONS.length)];
+		const startRow = randomInt(rng, GRID_SIZE);
+		const startCol = randomInt(rng, GRID_SIZE);
 
 		if (
 			startRow + dRow * (upper.length - 1) >= GRID_SIZE ||
@@ -223,7 +222,8 @@ const hideWord = (
 	return null;
 };
 
-const createRound = (pool: string[]): Round => {
+/** `pool` arrives already shuffled, and refills keep drawing from it in order. */
+const createRound = (pool: string[], rng: Rng): Round => {
 	const letters: string[][] = Array.from({ length: GRID_SIZE }, () =>
 		Array.from({ length: GRID_SIZE }, () => ""),
 	);
@@ -232,10 +232,10 @@ const createRound = (pool: string[]): Round => {
 	const used: string[] = [];
 	let nextId = 0;
 
-	for (const word of shuffled(pool)) {
+	for (const word of pool) {
 		if (active.length >= WORDS_PER_ROUND) break;
 		if (word.length > GRID_SIZE) continue;
-		const cells = hideWord(letters, word, lockedCells(active, letters));
+		const cells = hideWord(letters, word, lockedCells(active, letters), rng);
 		if (cells) {
 			active.push({ id: nextId++, word, cells });
 			used.push(word);
@@ -244,7 +244,7 @@ const createRound = (pool: string[]): Round => {
 
 	for (let row = 0; row < GRID_SIZE; row++) {
 		for (let col = 0; col < GRID_SIZE; col++) {
-			if (letters[row][col] === "") letters[row][col] = generateRandomLetter();
+			if (letters[row][col] === "") letters[row][col] = randomLetter(rng);
 		}
 	}
 
@@ -284,22 +284,13 @@ function extendPathStraight(
 	return next;
 }
 
-type WordShuffleProps = {
-	setGame: React.Dispatch<React.SetStateAction<string | null>>;
-};
-
-const WordShuffle = ({ setGame }: WordShuffleProps) => {
-	const gameContext = useContext(GameContext);
-	const visitorType = gameContext?.visitorType;
-
-	const pool =
-		visitorType === "recruiter"
-			? HIDDEN_WORDS_RECRUITER
-			: visitorType === "developer"
-				? HIDDEN_WORDS
-				: HIDDEN_WORDS_OTHER;
-
-	const [round, setRound] = useState<Round>(() => createRound(pool));
+const WordShuffle = ({ session, onRestart, onBack }: GameProps) => {
+	const [pool] = useState(() =>
+		shuffled(WORD_POOLS[session.words], createRng(`${session.seed}:pool`)),
+	);
+	const [round, setRound] = useState<Round>(() =>
+		createRound(pool, createRng(`${session.seed}:grid`)),
+	);
 	const [selectedPath, setSelectedPath] = useState<[number, number][]>([]);
 	const [isMouseDown, setIsMouseDown] = useState(false);
 
@@ -318,14 +309,6 @@ const WordShuffle = ({ setGame }: WordShuffleProps) => {
 	};
 
 	useEffect(() => clearRefills, []);
-
-	const resetGame = () => {
-		clearRefills();
-		setRound(createRound(pool));
-		setSelectedPath([]);
-		setTimeLeft(ROUND_TIME);
-		setGameOver(false);
-	};
 
 	/**
 	 * Take the found word out of play, light its letters up, then — once it has
@@ -358,6 +341,8 @@ const WordShuffle = ({ setGame }: WordShuffleProps) => {
 				);
 				if (!next) return base;
 
+				// Seeded by the slot, so this updater gives the same answer if re-run.
+				const rng = createRng(`${session.seed}:${prev.nextId}`);
 				const letters = prev.letters.map((row) => [...row]);
 				const locked = lockedCells(prev.active, letters);
 
@@ -365,10 +350,10 @@ const WordShuffle = ({ setGame }: WordShuffleProps) => {
 				// findable but no longer listed.
 				for (const [row, col] of placement.cells) {
 					if (!locked.has(cellKey(row, col)))
-						letters[row][col] = generateRandomLetter();
+						letters[row][col] = randomLetter(rng);
 				}
 
-				const cells = hideWord(letters, next, locked);
+				const cells = hideWord(letters, next, locked, rng);
 				if (!cells) return base;
 
 				const taken = new Set(cells.map(([r, c]) => cellKey(r, c)));
@@ -464,10 +449,14 @@ const WordShuffle = ({ setGame }: WordShuffleProps) => {
 			<div
 				className={`${drawerSheet} flex h-full max-h-[92svh] w-full max-w-3xl flex-col p-4`}>
 				<GameShell
-					title="Word Shuffle"
+					title={
+						session.daily
+							? `Daily Shuffle #${session.daily.number}`
+							: "Word Shuffle"
+					}
 					hint="Hold and drag across letters, then release. Every word you find is replaced by a new one."
-					onRestart={resetGame}
-					onBack={() => setGame(null)}
+					onRestart={onRestart}
+					onBack={onBack}
 					status={
 						<>
 							<span
@@ -514,16 +503,18 @@ const WordShuffle = ({ setGame }: WordShuffleProps) => {
 					overlay={
 						gameOver ? (
 							<GameOverCard
+								session={session}
+								score={found}
 								won={cleared}
 								message={
 									cleared
 										? `Amazing work — you cleared the whole pool with ${timeLeft}s to spare!`
 										: `You found ${found} ${
 												found === 1 ? "word" : "words"
-											}. Try again and beat your score.`
+											}.`
 								}
-								onRestart={resetGame}
-								onBack={() => setGame(null)}
+								onRestart={onRestart}
+								onBack={onBack}
 							/>
 						) : null
 					}>

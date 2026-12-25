@@ -1,56 +1,46 @@
-import { GameContext } from "@/context/gameContext";
+import { useContext, useEffect } from "react";
 import { useTexture } from "@react-three/drei";
-import { useContext, useState } from "react";
 import * as THREE from "three";
+import { GameContext } from "@/context/gameContext";
 
 // Preload the board texture
 useTexture.preload("/textures/boardTop.webp");
 
+/**
+ * The artwork is exported much darker than it was drawn. Lifting it here keeps
+ * the lights at honest levels, so the character standing on it isn't bleached.
+ */
+const ART_BRIGHTNESS = new THREE.Color().setScalar(2.5);
+
+const SIDES = [0, 1, 3, 4, 5];
+
 const Board = () => {
-	const gameContext = useContext(GameContext);
+	const setLoadingTextures = useContext(GameContext)?.setLoadingTextures;
+	const art = useTexture("/textures/boardTop.webp", (texture) => {
+		// The far tiles are seen at a shallow angle, where this keeps them sharp.
+		texture.anisotropy = 8;
+	});
 
-	const setLoadingTextures = gameContext?.setLoadingTextures;
-	const [texturesLoaded, setTexturesLoaded] = useState(false);
-
-	const boardTexture = useTexture("/textures/boardTop.webp", () =>
-		setTexturesLoaded(true)
-	);
-
-	// Create materials
-	const topMaterial = new THREE.MeshStandardMaterial({ map: boardTexture });
-	const sideMaterial = new THREE.MeshStandardMaterial({ color: 0x8b4513 }); // SaddleBrown color
-
-	// Create an array of materials
-	const materials = [
-		sideMaterial, // Right side
-		sideMaterial, // Left side
-		topMaterial, // Top
-		sideMaterial, // Bottom
-		sideMaterial, // Front
-		sideMaterial, // Back
-	];
-
-	if (!texturesLoaded) {
-		if (setLoadingTextures) {
-			setLoadingTextures(true);
-		}
-		return null;
-	} else {
-		if (setLoadingTextures) {
-			setLoadingTextures(false);
-		}
-	}
+	// Suspended until the texture is in, so mounting means it has loaded.
+	useEffect(() => setLoadingTextures?.(false), [setLoadingTextures]);
 
 	return (
-		<mesh receiveShadow>
+		<mesh receiveShadow castShadow>
 			<boxGeometry args={[9, 0.2, 9]} />
-			{materials.map((material, index) => (
+			{SIDES.map((side) => (
 				<meshStandardMaterial
-					key={index}
-					attach={`material-${index}`}
-					{...material}
+					key={side}
+					attach={`material-${side}`}
+					color="#a9552a"
+					roughness={0.8}
 				/>
 			))}
+			<meshStandardMaterial
+				attach="material-2"
+				map={art}
+				color={ART_BRIGHTNESS}
+				roughness={0.9}
+			/>
 		</mesh>
 	);
 };

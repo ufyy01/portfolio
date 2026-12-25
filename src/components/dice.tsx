@@ -5,6 +5,9 @@ import * as THREE from "three";
 import { GameContext } from "@/context/gameContext";
 import { animated as a, useSpring } from "@react-spring/three";
 import { sfx } from "@/lib/sfx";
+import { countRoll } from "@/lib/journey";
+import { hitBoard } from "@/lib/impact";
+import DustPuff, { type DustPuffHandle } from "./dustPuff";
 
 // Preload dice textures once at module load
 const DICE_TEXTURES = [
@@ -23,7 +26,48 @@ useTexture.preload(DICE_TEXTURES);
  * Seconds the die spends in the air. Shared with the roll sound, which is
  * stretched to match — change this and the clatter follows.
  */
-const ROLL_DURATION = 1;
+const ROLL_DURATION = 1.25;
+
+const HALF = 0.35;
+const BOARD_TOP = 0.1;
+
+/** Each bounce of a roll: when it runs, as a share of the whole, and how high. */
+const HOPS = [
+	{ from: 0, to: 0.5, height: 1.5 },
+	{ from: 0.5, to: 0.79, height: 0.5 },
+	{ from: 0.79, to: 0.95, height: 0.13 },
+];
+
+/** Which way up the die ends for each entry in DICE_TEXTURES. */
+const FACE_UP = [
+	new THREE.Euler(0, 0, -Math.PI / 2), // Right
+	new THREE.Euler(0, 0, Math.PI / 2), // Left
+	new THREE.Euler(0, 0, 0), // Top
+	new THREE.Euler(Math.PI, 0, 0), // Bottom
+	new THREE.Euler(-Math.PI / 2, 0, 0), // Front
+	new THREE.Euler(Math.PI / 2, 0, 0), // Back
+].map((euler) => new THREE.Quaternion().setFromEuler(euler));
+
+const DICE_NUMBER = [6, 1, 4, 3, 5, 2];
+
+type Throw = {
+	age: number;
+	face: number;
+	hops: number;
+	from: THREE.Vector3;
+	to: THREE.Vector3;
+	/** The axis a die would really roll about, given the way it's travelling. */
+	axis: THREE.Vector3;
+};
+
+const spin = new THREE.Quaternion();
+const turned = new THREE.Matrix4();
+
+/** How far the die's middle is above whatever corner is lowest. */
+function clearance(rotation: THREE.Quaternion) {
+	const m = turned.makeRotationFromQuaternion(rotation).elements;
+	return HALF * (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9]));
+}
 
 const Dice = () => {
 	const gameContext = useContext(GameContext);
@@ -38,6 +82,9 @@ const Dice = () => {
 	const textures = useTexture(DICE_TEXTURES, () => setTexturesLoaded(true));
 
 	const ref = useRef<THREE.Mesh>(null!);
+	const dust = useRef<DustPuffHandle>(null);
+	const throwRef = useRef<Throw | null>(null);
+	const lastFace = useRef(0);
 
 	// delay hiding the dice when walking starts, show immediately when walking stops
 	useEffect(() => {
@@ -63,12 +110,6 @@ const Dice = () => {
 		config: { duration: 500 },
 	});
 	const [isRotating, setIsRotating] = useState(false);
-	const [rotationTime, setRotationTime] = useState(0);
-	const [targetFace, setTargetFace] = useState(0);
-	const [landingPos, setLandingPos] = useState<THREE.Vector3>(
-		() => new THREE.Vector3()
-	);
-
 	// Shake restraint configuration
 	const ABS_THRESHOLD = 18; // absolute g-force magnitude threshold
 	const DELTA_THRESHOLD = 6; // change vs EMA required to count as a peak
@@ -88,6 +129,7 @@ const Dice = () => {
 		if (isRotating || isWalking) return;
 
 		setIsRotating(true);
+		countRoll();
 		// The die is in the air, so there is no face — and clearing it is what makes
 		// the next landing register. The move effect keys on this value, so rolling
 		// the same number twice in a row set state React considered unchanged, the
@@ -97,7 +139,6 @@ const Dice = () => {
 		// The clatter is stretched to the tumble, so it finishes on the landing
 		// rather than half a second before it.
 		sfx.play("roll", ROLL_DURATION);
-		setRotationTime(0);
 		// Weighted random selection to reduce probability of faces 0, 2, 3, and 4
 		const weightedFaces = [1, 5, 1, 5, 1, 5, 0, 2, 3, 4]; // Left and Back weighted heavily
 		const weights = [6, 6, 6, 6, 6, 6, 1, 1, 1, 1]; // Rare for Right, Top, Bottom, Front
@@ -113,19 +154,23 @@ const Dice = () => {
 			}
 		}
 		// Prevent repeating the same face as last shown
-		setTargetFace((previousFace) => {
-			let face = newFace;
-			if (face === previousFace) {
-				face = (face + 1) % 6;
-			}
-			return face;
-		});
+		if (newFace === lastFace.current) newFace = (newFace + 1) % 6;
+		lastFace.current = newFace;
 
 		const r = 0.8 + Math.random() * 0.4;
 		const theta = Math.random() * Math.PI * 2;
-		setLandingPos(
-			new THREE.Vector3(Math.cos(theta) * r, 0, Math.sin(theta) * r)
-		);
+		const from = ref.current.position.clone();
+		const to = new THREE.Vector3(Math.cos(theta) * r, 0, Math.sin(theta) * r);
+		// Tilted a little, so it tumbles rather than wheels along.
+		const axis = new THREE.Vector3(to.z - from.z, 0.35, from.x - to.x);
+		throwRef.current = {
+			age: 0,
+			face: newFace,
+			hops: 0,
+			from,
+			to,
+			axis: axis.normalize(),
+		};
 	}, [isRotating, isWalking, setDiceFace]);
 
 	useEffect(() => {
@@ -194,51 +239,42 @@ const Dice = () => {
 		};
 	}, [isRotating, isWalking, handleRotation]);
 
-	const faceRotations = [
-		new THREE.Euler(0, 0, -Math.PI / 2), // Right
-		new THREE.Euler(0, 0, Math.PI / 2), // Left
-		new THREE.Euler(0, 0, 0), // Top
-		new THREE.Euler(Math.PI, 0, 0), // Bottom
-		new THREE.Euler(-Math.PI / 2, 0, 0), // Front
-		new THREE.Euler(Math.PI / 2, 0, 0), // Back
-	];
-
 	useFrame((_state, delta) => {
-		if (!isRotating) return;
+		const roll = throwRef.current;
+		if (!roll) return;
 
-		// Normalised, so the arc and the spin still describe one throw whatever
-		// ROLL_DURATION is set to.
-		const t = rotationTime / ROLL_DURATION; // 0 → 1
-		const bounce = Math.sin(t * 3) * 0.4 + 0.9; // up-and-down
+		roll.age += delta;
+		const t = Math.min(1, roll.age / ROLL_DURATION);
+		const eased = 1 - (1 - t) ** 2;
+		const die = ref.current;
 
-		ref.current.position.lerpVectors(
-			new THREE.Vector3(0, bounce, 0),
-			new THREE.Vector3(landingPos.x, bounce, landingPos.z),
-			t
+		// Worked backwards from the face it has to land on, so it arrives there
+		// turning ever slower instead of being snapped round at the end.
+		spin.setFromAxisAngle(roll.axis, -((1 - eased) ** 1.4) * Math.PI * 5);
+		die.quaternion.copy(FACE_UP[roll.face]).premultiply(spin);
+
+		const hop = HOPS.find(({ to }) => t < to);
+		const along = hop ? (t - hop.from) / (hop.to - hop.from) : 0;
+		const height = hop ? hop.height * 4 * along * (1 - along) : 0;
+		die.position.set(
+			THREE.MathUtils.lerp(roll.from.x, roll.to.x, eased),
+			BOARD_TOP + clearance(die.quaternion) + height,
+			THREE.MathUtils.lerp(roll.from.z, roll.to.z, eased),
 		);
 
-		ref.current.rotation.x += delta * Math.PI * 2;
-		ref.current.rotation.y += delta * Math.PI * 2;
+		const landed = HOPS.filter(({ to }) => t >= to).length;
+		if (landed > roll.hops) {
+			roll.hops = landed;
+			const strength = [1, 0.5, 0.2][landed - 1];
+			hitBoard(strength);
+			if (landed < 3) dust.current?.puff(die.position.x, die.position.z, strength);
+		}
 
-		// advance the timer and decide if we’re done
-		setRotationTime((prev) => {
-			const next = prev + delta;
-			if (next >= ROLL_DURATION) {
-				// stop spinning
-				setIsRotating(false);
-
-				// snap to chosen face
-				ref.current.rotation.copy(faceRotations[targetFace]);
-				ref.current.position.set(landingPos.x, 0.5, landingPos.z);
-
-				const diceNumber = [6, 1, 4, 3, 5, 2];
-
-				if (setDiceFace) {
-					setDiceFace(diceNumber[targetFace]);
-				}
-			}
-			return next;
-		});
+		if (t === 1) {
+			throwRef.current = null;
+			setIsRotating(false);
+			setDiceFace?.(DICE_NUMBER[roll.face]);
+		}
 	});
 
 	if (!texturesLoaded) {
@@ -256,7 +292,8 @@ const Dice = () => {
 		<>
 			<a.mesh
 				ref={ref}
-				position={[0, 0.5, 0]}
+				position={[0, BOARD_TOP + HALF, 0]}
+				castShadow
 				onClick={() => {
 					handleRotation();
 				}}
@@ -273,6 +310,7 @@ const Dice = () => {
 					/>
 				))}
 			</a.mesh>
+			<DustPuff ref={dust} />
 		</>
 	);
 };
