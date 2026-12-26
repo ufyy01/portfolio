@@ -240,6 +240,8 @@ const Dice = () => {
 	}, [isRotating, isWalking, handleRotation]);
 
 	useFrame((_state, delta) => {
+		// Shadows can't fade, so it waits until there is a die to cast one.
+		if (ref.current) ref.current.castShadow = opacity.get() > 0.6;
 		const roll = throwRef.current;
 		if (!roll) return;
 

@@ -32,22 +32,17 @@ export function useCrossfade(
 			action.setLoop(THREE.LoopOnce, 1);
 			action.clampWhenFinished = true;
 		}
-		if (prevAction && prevAction !== action) {
+		action
+			.reset()
+			.setEffectiveTimeScale(animation === "Walk" ? WALK_SPEED : 1)
+			.setEffectiveWeight(1);
+		// Only fade in against something fading out. With nothing to share the
+		// weight, the gap is filled by the model's own pose: arms straight out.
+		if (prevAction && prevAction !== action && prevAction.isScheduled()) {
 			prevAction.fadeOut(fadeDuration);
-			action
-				.reset()
-				.setEffectiveTimeScale(animation === "Walk" ? WALK_SPEED : 1)
-				.setEffectiveWeight(1)
-				.fadeIn(fadeDuration)
-				.play();
-		} else {
-			action
-				.reset()
-				.setEffectiveTimeScale(animation === "Walk" ? WALK_SPEED : 1)
-				.setEffectiveWeight(1)
-				.fadeIn(fadeDuration)
-				.play();
+			action.fadeIn(fadeDuration);
 		}
+		action.play();
 		prevActionRef.current = animation;
 	}, [animation, actions, prevActionRef]);
 }

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { BRIGHT_RED, CREAM, DARK_RED, INK, RED } from "@/lib/tileColours";
 import { useTileVisit } from "@/lib/useTileVisit";
 import Hover from "./hover";
+import Solid from "./solid";
 
 const WIDTH = 0.8;
 const HEIGHT = 0.56;
@@ -34,31 +35,35 @@ const ResumeFolder = () => {
 
 	return (
 		<Hover position={[-2.78, 0.1, 0.3]} rotation={[0, 0.05, 0]}>
-			<RoundedBox
-				args={[WIDTH, HEIGHT, 0.03]}
-				radius={0.014}
-				position={[0, HEIGHT / 2, -0.06]}
-				castShadow>
-				<meshStandardMaterial color={DARK_RED} roughness={0.7} />
-			</RoundedBox>
-			<RoundedBox
-				args={[0.3, 0.12, 0.03]}
-				radius={0.014}
-				position={[-0.22, HEIGHT + 0.03, -0.06]}
-				castShadow>
-				<meshStandardMaterial color={DARK_RED} roughness={0.7} />
-			</RoundedBox>
+			<Solid>
+				<RoundedBox
+					args={[WIDTH, HEIGHT, 0.03]}
+					radius={0.014}
+					position={[0, HEIGHT / 2, -0.06]}
+					castShadow>
+					<meshStandardMaterial color={DARK_RED} roughness={0.7} />
+				</RoundedBox>
+				<RoundedBox
+					args={[0.3, 0.12, 0.03]}
+					radius={0.014}
+					position={[-0.22, HEIGHT + 0.03, -0.06]}
+					castShadow>
+					<meshStandardMaterial color={DARK_RED} roughness={0.7} />
+				</RoundedBox>
+			</Solid>
 			<group ref={page} position={[0, 0.31, -0.025]}>
-				<mesh castShadow>
-					<boxGeometry args={[0.66, 0.54, 0.012]} />
-					<meshStandardMaterial color={CREAM} roughness={0.85} />
-				</mesh>
-				{LINES.map(({ y, width, thick, colour }) => (
-					<mesh key={y} position={[-0.27 + width / 2, y, 0.008]}>
-						<boxGeometry args={[width, thick, 0.004]} />
-						<meshStandardMaterial color={colour} />
+				<Solid>
+					<mesh castShadow>
+						<boxGeometry args={[0.66, 0.54, 0.012]} />
+						<meshStandardMaterial color={CREAM} roughness={0.85} />
 					</mesh>
-				))}
+					{LINES.map(({ y, width, thick, colour }) => (
+						<mesh key={y} position={[-0.27 + width / 2, y, 0.008]}>
+							<boxGeometry args={[width, thick, 0.004]} />
+							<meshStandardMaterial color={colour} />
+						</mesh>
+					))}
+				</Solid>
 			</group>
 			{/* Hinged along the bottom edge. */}
 			<group ref={front} position={[0, 0.01, 0.01]} rotation={[0.05, 0, 0]}>
