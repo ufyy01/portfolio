@@ -99,7 +99,7 @@ export const PROJECTS: Project[] = [
 		image: "/images/board.jpg",
 		alt: "The portfolio's 3D board, with a character standing on the Start tile",
 		description:
-			"The board you're standing on: a 3D game where each tile opens a part of my work, with an animated character, a dice you can shake your phone to roll, and six mini-games with a daily puzzle and challenge links. The 3D scene loads only after the intro has painted, so the first screen stays quick.",
+			"A 3D board game where each tile opens a part of my work, with an animated character, a dice you can shake your phone to roll, and six mini-games with a daily puzzle and challenge links. The 3D scene loads only after the intro has painted, so the first screen stays quick.",
 		stack: [
 			"React",
 			"TypeScript",

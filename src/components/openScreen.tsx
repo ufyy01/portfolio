@@ -17,7 +17,7 @@ import { useIsLowEndAndroid, useSkyTheme } from "@/lib/sky";
 import { useIsMobile, usePrefersReducedMotion } from "@/lib/useMoble";
 import { useOverflowHint } from "@/lib/useOverflowHint";
 import { BOARD_ROUTES, type BoardRoute } from "@/lib/boardRoutes";
-import { WORK_PAGES } from "@/lib/workPages";
+import { PORTFOLIO_PAGE } from "@/lib/profile";
 import {
 	cloudSrcSet,
 	DRIFTING_CLOUD_SIZES,
@@ -599,22 +599,6 @@ const OpenScreen = ({
 								);
 							})}
 						</div>
-
-						<nav
-							aria-label="My work, as plain pages"
-							className="intro-item pb-2 text-sm text-white/90">
-							Rather just read?{" "}
-							{WORK_PAGES.map((page, i) => (
-								<span key={page.path}>
-									{i > 0 && " · "}
-									<a
-										href={`/${page.path}`}
-										className="font-semibold underline underline-offset-2 hover:text-white">
-										{page.label}
-									</a>
-								</span>
-							))}
-						</nav>
 					</div>
 
 					<div className="relative px-6 pb-6 pt-4 md:px-8">
@@ -667,6 +651,15 @@ const OpenScreen = ({
 								</span>
 							)}
 						</Button>
+
+						<p className="intro-item pt-3 text-center text-white">
+							Rather just read?{" "}
+							<a
+								href={`/${PORTFOLIO_PAGE.path}`}
+								className="font-semibold underline underline-offset-4">
+								See my portfolio
+							</a>
+						</p>
 					</div>
 				</div>
 			</div>

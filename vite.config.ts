@@ -4,10 +4,12 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { BOARD_ROUTES, type BoardRoute } from "./src/lib/boardRoutes";
+import { PORTFOLIO_PAGE } from "./src/lib/profile";
 import {
 	boardData,
 	boardOutline,
 	renderNotFound,
+	renderPortfolio,
 	renderRobots,
 	renderSitemap,
 	renderWorkPage,
@@ -25,6 +27,7 @@ const boardHead = (route?: BoardRoute) =>
 const plainFiles = (): Record<string, { type: string; body: string }> => ({
 	"/robots.txt": { type: "text/plain", body: renderRobots() },
 	"/sitemap.xml": { type: "application/xml", body: renderSitemap() },
+	[`/${PORTFOLIO_PAGE.path}`]: { type: "text/html", body: renderPortfolio() },
 	"/404.html": { type: "text/html", body: renderNotFound() },
 	...Object.fromEntries(
 		WORK_PAGES.map((page) => [
