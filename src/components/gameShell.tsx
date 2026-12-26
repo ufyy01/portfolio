@@ -54,6 +54,8 @@ type GameShellProps = {
 	footer?: ReactNode;
 	/** The game-over card. Positioned against this shell, not the viewport. */
 	overlay?: ReactNode;
+	/** The board fills the whole sheet and the controls float over it. */
+	immersive?: boolean;
 	onRestart: () => void;
 	onBack: () => void;
 	children: ReactNode;
@@ -65,13 +67,16 @@ const GameShell = ({
 	status,
 	footer,
 	overlay,
+	immersive = false,
 	onRestart,
 	onBack,
 	children,
 }: GameShellProps) => (
-	<div className="game-stage relative h-full min-h-0 w-full">
+	<div
+		className={`game-stage relative h-full min-h-0 w-full ${immersive ? "game-stage-immersive" : ""}`}>
 		<div className="game-stage-head flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-			<h2 className={`${drawerHeading} text-xl md:text-3xl`}>{title}</h2>
+			<h2
+				className={`${drawerHeading} text-xl md:text-3xl ${immersive ? "rounded-full bg-white/90 px-3 py-0.5 shadow-sm" : ""}`}>{title}</h2>
 			<div className="flex items-center gap-2">
 				{status}
 				<button
@@ -96,7 +101,7 @@ const GameShell = ({
 		</div>
 
 		{hint && (
-			<p className="game-stage-hint text-xs text-slate-600 md:text-base">
+			<p className={`game-stage-hint text-xs md:text-base ${immersive ? "max-w-xl rounded-xl bg-slate-900/75 px-3 py-2 text-center text-white" : "text-slate-600"}`}>
 				{hint}
 			</p>
 		)}

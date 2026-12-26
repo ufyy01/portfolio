@@ -43,7 +43,7 @@ export const GAMES: GameInfo[] = [
 		id: "jollofMerge",
 		icon: "🍛",
 		name: "Jollof Merge",
-		blurb: "Slide, match and cook your way up to party jollof.",
+		blurb: "Match ingredients and cook up to party jollof before the kitchen fills.",
 		maxScore: 999999,
 		describe: (score) => `scored ${plural(score, "point")}`,
 	},
