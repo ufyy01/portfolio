@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { CREAM, DARK_RED, INK, RED } from "@/lib/tileColours";
 import { useTileVisit } from "@/lib/useTileVisit";
 import Hover from "./hover";
+import Solid from "./solid";
 
 const BUTTONS = [
 	{ x: 0.07, y: 0, colour: "#38bdf8" },
@@ -40,29 +41,51 @@ const GameController = () => {
 	return (
 		<Hover position={[-2.82, 0.1, -1.6]} rotation={[0, 0.05, 0]}>
 			<group ref={body} position={[0, 0.34, 0]} rotation={[-0.4, 0, 0]}>
-				<RoundedBox args={[0.7, 0.36, 0.15]} radius={0.07} castShadow>
-					<meshStandardMaterial color={RED} roughness={0.5} />
-				</RoundedBox>
-				{[-1, 1].map((side) => (
-					<group key={side}>
+				<Solid>
+					<RoundedBox args={[0.7, 0.36, 0.15]} radius={0.07} castShadow>
+						<meshStandardMaterial color={RED} roughness={0.5} />
+					</RoundedBox>
+					{[-1, 1].map((side) => (
+						<group key={side}>
+							<mesh
+								castShadow
+								position={[side * 0.33, -0.1, 0]}
+								rotation={[0, 0, side * 0.3]}>
+								<capsuleGeometry args={[0.1, 0.24, 8, 18]} />
+								<meshStandardMaterial color={DARK_RED} roughness={0.55} />
+							</mesh>
+							<mesh position={[side * 0.24, 0.18, -0.02]}>
+								<boxGeometry args={[0.17, 0.05, 0.09]} />
+								<meshStandardMaterial color={INK} roughness={0.7} />
+							</mesh>
+						</group>
+					))}
+
+					<mesh position={[0, 0.07, 0.077]}>
+						<boxGeometry args={[0.24, 0.15, 0.012]} />
+						<meshStandardMaterial color={CREAM} roughness={0.6} />
+					</mesh>
+					{[-1, 1].map((side) => (
 						<mesh
-							castShadow
-							position={[side * 0.33, -0.1, 0]}
-							rotation={[0, 0, side * 0.3]}>
-							<capsuleGeometry args={[0.1, 0.24, 8, 18]} />
-							<meshStandardMaterial color={DARK_RED} roughness={0.55} />
+							key={side}
+							position={[side * 0.018, 0.05, 0.086]}
+							rotation={[0, 0, Math.PI]}>
+							<torusGeometry args={[0.018, 0.006, 6, 12, Math.PI]} />
+							<meshStandardMaterial color={INK} />
 						</mesh>
-						<mesh position={[side * 0.24, 0.18, -0.02]}>
-							<boxGeometry args={[0.17, 0.05, 0.09]} />
+					))}
+
+					<group position={[-0.25, 0.06, 0.08]}>
+						<mesh>
+							<boxGeometry args={[0.13, 0.042, 0.03]} />
+							<meshStandardMaterial color={INK} roughness={0.7} />
+						</mesh>
+						<mesh>
+							<boxGeometry args={[0.042, 0.13, 0.03]} />
 							<meshStandardMaterial color={INK} roughness={0.7} />
 						</mesh>
 					</group>
-				))}
-
-				<mesh position={[0, 0.07, 0.077]}>
-					<boxGeometry args={[0.24, 0.15, 0.012]} />
-					<meshStandardMaterial color={CREAM} roughness={0.6} />
-				</mesh>
+				</Solid>
 				<group ref={eyes} position={[0, 0.085, 0.086]} scale={[1, 0.15, 1]}>
 					{[-1, 1].map((side) => (
 						<mesh key={side} position={[side * 0.055, 0, 0]}>
@@ -70,26 +93,6 @@ const GameController = () => {
 							<meshStandardMaterial color={INK} />
 						</mesh>
 					))}
-				</group>
-				{[-1, 1].map((side) => (
-					<mesh
-						key={side}
-						position={[side * 0.018, 0.05, 0.086]}
-						rotation={[0, 0, Math.PI]}>
-						<torusGeometry args={[0.018, 0.006, 6, 12, Math.PI]} />
-						<meshStandardMaterial color={INK} />
-					</mesh>
-				))}
-
-				<group position={[-0.25, 0.06, 0.08]}>
-					<mesh>
-						<boxGeometry args={[0.13, 0.042, 0.03]} />
-						<meshStandardMaterial color={INK} roughness={0.7} />
-					</mesh>
-					<mesh>
-						<boxGeometry args={[0.042, 0.13, 0.03]} />
-						<meshStandardMaterial color={INK} roughness={0.7} />
-					</mesh>
 				</group>
 				<group position={[0.25, 0.06, 0.08]}>
 					{BUTTONS.map(({ x, y, colour }, i) => (

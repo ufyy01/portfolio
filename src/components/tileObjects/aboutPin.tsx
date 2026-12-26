@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { BROWN, CREAM, INK, RED } from "@/lib/tileColours";
 import { useTileVisit } from "@/lib/useTileVisit";
 import Hover from "./hover";
+import Solid from "./solid";
 
 /** The map pin: one turn on arrival, then hopping on the spot. */
 const AboutPin = () => {
@@ -55,23 +56,25 @@ const AboutPin = () => {
 				<meshStandardMaterial color={BROWN} roughness={0.8} />
 			</mesh>
 			<group ref={pin} position={[0, 0.05, 0]}>
-				<mesh geometry={body} castShadow>
-					<meshStandardMaterial color={RED} roughness={0.45} />
-				</mesh>
-				{/* Tipped back, since the camera is always looking down at it. */}
-				<group position={[0, 0.62, 0]} rotation={[-0.3, 0, 0]}>
-					<mesh position={[0, 0, 0.265]} rotation={[Math.PI / 2, 0, 0]}>
-						<cylinderGeometry args={[0.2, 0.2, 0.08, 32]} />
-						<meshStandardMaterial color={CREAM} roughness={0.8} />
+				<Solid>
+					<mesh geometry={body} castShadow>
+						<meshStandardMaterial color={RED} roughness={0.45} />
 					</mesh>
-					<mesh geometry={hook} position={[0, 0.01, 0.31]}>
-						<meshStandardMaterial color={INK} />
-					</mesh>
-					<mesh position={[0, -0.105, 0.31]}>
-						<sphereGeometry args={[0.025, 12, 10]} />
-						<meshStandardMaterial color={INK} />
-					</mesh>
-				</group>
+					{/* Tipped back, since the camera is always looking down at it. */}
+					<group position={[0, 0.62, 0]} rotation={[-0.3, 0, 0]}>
+						<mesh position={[0, 0, 0.265]} rotation={[Math.PI / 2, 0, 0]}>
+							<cylinderGeometry args={[0.2, 0.2, 0.08, 32]} />
+							<meshStandardMaterial color={CREAM} roughness={0.8} />
+						</mesh>
+						<mesh geometry={hook} position={[0, 0.01, 0.31]}>
+							<meshStandardMaterial color={INK} />
+						</mesh>
+						<mesh position={[0, -0.105, 0.31]}>
+							<sphereGeometry args={[0.025, 12, 10]} />
+							<meshStandardMaterial color={INK} />
+						</mesh>
+					</group>
+				</Solid>
 			</group>
 		</Hover>
 	);

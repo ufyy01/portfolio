@@ -4,9 +4,10 @@ import * as THREE from "three";
 import { BRIGHT_RED, BROWN, CREAM, DARK_RED, RED, STEEL } from "@/lib/tileColours";
 import { useTileVisit } from "@/lib/useTileVisit";
 import Hover from "./hover";
+import Solid from "./solid";
 
 const Hammer = () => (
-	<group>
+	<Solid>
 		<mesh castShadow position={[0, 0.3, 0]}>
 			<cylinderGeometry args={[0.032, 0.042, 0.62, 14]} />
 			<meshStandardMaterial color={BRIGHT_RED} roughness={0.6} />
@@ -36,11 +37,11 @@ const Hammer = () => (
 				<meshStandardMaterial color={BROWN} roughness={0.5} />
 			</mesh>
 		))}
-	</group>
+	</Solid>
 );
 
 const Screwdriver = () => (
-	<group>
+	<Solid>
 		<mesh castShadow position={[0, 0.22, 0]}>
 			<cylinderGeometry args={[0.02, 0.02, 0.44, 10]} />
 			<meshStandardMaterial color={STEEL} metalness={0.4} roughness={0.35} />
@@ -53,7 +54,7 @@ const Screwdriver = () => (
 			<sphereGeometry args={[0.05, 16, 12]} />
 			<meshStandardMaterial color={CREAM} roughness={0.6} />
 		</mesh>
-	</group>
+	</Solid>
 );
 
 /** The tools wait in their box, then rise up and cross like the drawing. */
@@ -79,27 +80,29 @@ const SkillsToolbox = () => {
 
 	return (
 		<Hover position={[3.88, 0.1, 0.72]} rotation={[0, -0.12, 0]}>
-			{[-1, 1].map((side) => (
-				<RoundedBox
-					key={side}
-					args={[0.84, 0.32, 0.04]}
-					radius={0.018}
-					position={[0, 0.16, side * 0.18]}
-					castShadow
-					receiveShadow>
-					<meshStandardMaterial color={RED} roughness={0.6} />
-				</RoundedBox>
-			))}
-			{[-1, 1].map((side) => (
-				<mesh key={side} castShadow position={[side * 0.4, 0.16, 0]}>
-					<boxGeometry args={[0.04, 0.3, 0.34]} />
-					<meshStandardMaterial color={DARK_RED} roughness={0.7} />
+			<Solid>
+				{[-1, 1].map((side) => (
+					<RoundedBox
+						key={side}
+						args={[0.84, 0.32, 0.04]}
+						radius={0.018}
+						position={[0, 0.16, side * 0.18]}
+						castShadow
+						receiveShadow>
+						<meshStandardMaterial color={RED} roughness={0.6} />
+					</RoundedBox>
+				))}
+				{[-1, 1].map((side) => (
+					<mesh key={side} castShadow position={[side * 0.4, 0.16, 0]}>
+						<boxGeometry args={[0.04, 0.3, 0.34]} />
+						<meshStandardMaterial color={DARK_RED} roughness={0.7} />
+					</mesh>
+				))}
+				<mesh position={[0, 0.16, 0.205]}>
+					<boxGeometry args={[0.18, 0.09, 0.02]} />
+					<meshStandardMaterial color={CREAM} roughness={0.7} />
 				</mesh>
-			))}
-			<mesh position={[0, 0.16, 0.205]}>
-				<boxGeometry args={[0.18, 0.09, 0.02]} />
-				<meshStandardMaterial color={CREAM} roughness={0.7} />
-			</mesh>
+			</Solid>
 			<group ref={hammer} position={[0.17, 0.02, 0.05]}>
 				<Hammer />
 			</group>

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { BRIGHT_RED, CREAM as FUR, DARK_RED, INK, RED } from "@/lib/tileColours";
 import { useTileVisit } from "@/lib/useTileVisit";
 import Hover from "./hover";
+import Solid from "./solid";
 
 /**
  * The bear from the Contact tile's drawing, in its envelope. Shut until the
@@ -16,7 +17,7 @@ const HEIGHT = 0.64;
 const DEPTH = 0.3;
 
 const Bear = () => (
-	<group>
+	<Solid>
 		<mesh castShadow scale={[1.08, 0.92, 0.95]}>
 			<sphereGeometry args={[0.25, 28, 20]} />
 			<meshStandardMaterial color={FUR} roughness={0.9} />
@@ -50,7 +51,7 @@ const Bear = () => (
 			<sphereGeometry args={[0.026, 12, 10]} />
 			<meshStandardMaterial color={INK} roughness={0.3} />
 		</mesh>
-	</group>
+	</Solid>
 );
 
 const ContactBear = () => {
@@ -93,30 +94,32 @@ const ContactBear = () => {
 		// On the drawing, to the side of where the character stops.
 		<Hover position={[-1.7, 0.1, -3.7]} rotation={[0, 0.12, 0]}>
 			{/* Front and back with a gap between, for the bear to come up through. */}
-			<RoundedBox
-				args={[WIDTH, HEIGHT, 0.05]}
-				radius={0.024}
-				position={[0, HEIGHT / 2, DEPTH / 2]}
-				castShadow
-				receiveShadow>
-				<meshStandardMaterial color={RED} roughness={0.65} />
-			</RoundedBox>
-			<RoundedBox
-				args={[WIDTH, HEIGHT, 0.05]}
-				radius={0.024}
-				position={[0, HEIGHT / 2, -DEPTH / 2]}
-				castShadow>
-				<meshStandardMaterial color={DARK_RED} roughness={0.7} />
-			</RoundedBox>
-			{[-1, 1].map((side) => (
-				<mesh
-					key={side}
-					position={[side * (WIDTH / 2 - 0.02), HEIGHT / 2, 0]}
+			<Solid>
+				<RoundedBox
+					args={[WIDTH, HEIGHT, 0.05]}
+					radius={0.024}
+					position={[0, HEIGHT / 2, DEPTH / 2]}
+					castShadow
+					receiveShadow>
+					<meshStandardMaterial color={RED} roughness={0.65} />
+				</RoundedBox>
+				<RoundedBox
+					args={[WIDTH, HEIGHT, 0.05]}
+					radius={0.024}
+					position={[0, HEIGHT / 2, -DEPTH / 2]}
 					castShadow>
-					<boxGeometry args={[0.04, HEIGHT * 0.97, DEPTH]} />
 					<meshStandardMaterial color={DARK_RED} roughness={0.7} />
-				</mesh>
-			))}
+				</RoundedBox>
+				{[-1, 1].map((side) => (
+					<mesh
+						key={side}
+						position={[side * (WIDTH / 2 - 0.02), HEIGHT / 2, 0]}
+						castShadow>
+						<boxGeometry args={[0.04, HEIGHT * 0.97, DEPTH]} />
+						<meshStandardMaterial color={DARK_RED} roughness={0.7} />
+					</mesh>
+				))}
+			</Solid>
 			<group ref={lid} position={[0, HEIGHT + 0.012, -DEPTH / 2 - 0.02]}>
 				<mesh position={[0, 0, DEPTH / 2 + 0.025]} castShadow>
 					<boxGeometry args={[WIDTH, 0.024, DEPTH + 0.05]} />

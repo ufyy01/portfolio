@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { BROWN, CREAM, INK, RED } from "@/lib/tileColours";
 import { useTileVisit } from "@/lib/useTileVisit";
 import Hover from "./hover";
+import Solid from "./solid";
 
 const WIDTH = 0.92;
 const DEPTH = 0.6;
@@ -41,28 +42,30 @@ const Laptop = () => {
 
 	return (
 		<Hover position={[3.96, 0.1, 3.3]} rotation={[0, -0.12, 0]}>
-			<RoundedBox
-				args={[WIDTH, 0.06, DEPTH]}
-				radius={0.025}
-				position={[0, 0.03, 0]}
-				castShadow
-				receiveShadow>
-				<meshStandardMaterial color={RED} roughness={0.55} />
-			</RoundedBox>
-			<mesh position={[0, 0.062, -0.07]}>
-				<boxGeometry args={[WIDTH - 0.12, 0.006, 0.32]} />
-				<meshStandardMaterial color={BROWN} roughness={0.8} />
-			</mesh>
-			{[0, 1, 2].map((row) => (
-				<mesh key={row} position={[0, 0.068, -0.17 + row * 0.1]}>
-					<boxGeometry args={[WIDTH - 0.2, 0.01, 0.065]} />
+			<Solid>
+				<RoundedBox
+					args={[WIDTH, 0.06, DEPTH]}
+					radius={0.025}
+					position={[0, 0.03, 0]}
+					castShadow
+					receiveShadow>
+					<meshStandardMaterial color={RED} roughness={0.55} />
+				</RoundedBox>
+				<mesh position={[0, 0.062, -0.07]}>
+					<boxGeometry args={[WIDTH - 0.12, 0.006, 0.32]} />
+					<meshStandardMaterial color={BROWN} roughness={0.8} />
+				</mesh>
+				{[0, 1, 2].map((row) => (
+					<mesh key={row} position={[0, 0.068, -0.17 + row * 0.1]}>
+						<boxGeometry args={[WIDTH - 0.2, 0.01, 0.065]} />
+						<meshStandardMaterial color={CREAM} roughness={0.8} />
+					</mesh>
+				))}
+				<mesh position={[0, 0.062, 0.19]}>
+					<boxGeometry args={[0.24, 0.006, 0.13]} />
 					<meshStandardMaterial color={CREAM} roughness={0.8} />
 				</mesh>
-			))}
-			<mesh position={[0, 0.062, 0.19]}>
-				<boxGeometry args={[0.24, 0.006, 0.13]} />
-				<meshStandardMaterial color={CREAM} roughness={0.8} />
-			</mesh>
+			</Solid>
 			<group ref={lid} position={[0, 0.085, -DEPTH / 2 + 0.01]}>
 				<RoundedBox
 					args={[WIDTH, 0.04, DEPTH]}

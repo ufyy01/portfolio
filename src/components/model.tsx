@@ -26,6 +26,9 @@ import { buildClockwisePath, meshPosition } from "@/lib/boardPath";
 import { useCrossfade, WALK_SPEED } from "@/lib/useCrossfade";
 import { useWalkCamera } from "@/lib/useWalkCamera";
 
+/** How briskly she turns to face a new way; higher is quicker. */
+const TURN_RATE = 9;
+
 const Model = () => {
 	// --- Context and state ---
 	const gameContext = useContext(GameContext);
@@ -56,6 +59,8 @@ const Model = () => {
 	const targetPos = useRef(new THREE.Vector3());
 	const isMovingRef = useRef(false);
 	const hasArrivedRef = useRef(false);
+	/** Which way she should face. She turns towards it rather than snapping. */
+	const facingRef = useRef(0);
 	// --- Move path for sequential ring traversal ---
 	const movePathRef = useRef<number[] | null>(null);
 	const returnRotationRef = useRef<number | null>(null);
@@ -194,6 +199,13 @@ const Model = () => {
 			boardPositionRef.current = boardPosition;
 			boardNameSetRef.current = false;
 
+			// The first roll walks from Start like any other, rather than being
+			// mistaken for a deep link and set down on the next tile.
+			if (!mountedRef.current && isMovingRef.current) {
+				mountedRef.current = true;
+				lastBoardPositionRef.current = 0;
+			}
+
 			// Run only once on first ever render
 			if (!mountedRef.current) {
 				const { position } = meshPosition(boardPosition);
@@ -214,6 +226,7 @@ const Model = () => {
 				} else {
 					meshRef.current!.rotation.y = 0;
 				}
+				facingRef.current = meshRef.current!.rotation.y;
 				mountedRef.current = true;
 				return;
 			}
@@ -260,19 +273,19 @@ const Model = () => {
 				[4, 5, 6].includes(boardPosition) &&
 				returnRotationRef.current !== null
 			) {
-				meshRef.current!.rotation.y = returnRotationRef.current;
+				facingRef.current = returnRotationRef.current;
 			} else if (
 				returnPathRef.current &&
 				returnPathRef.current.length >= 0 &&
 				boardPosition === 3
 			) {
-				meshRef.current!.rotation.y = returnRotationRef.current ?? Math.PI;
+				facingRef.current = returnRotationRef.current ?? Math.PI;
 			} else if (
 				returnPathRef.current &&
 				returnPathRef.current.length >= 0 &&
 				[0, 1, 2, 3].includes(boardPosition)
 			) {
-				meshRef.current!.rotation.y = -Math.PI / 2;
+				facingRef.current = -Math.PI / 2;
 			} else {
 				isMovingRef.current = true;
 				// update new target
@@ -283,14 +296,14 @@ const Model = () => {
 				const { position: prevPosObj } = meshPosition(prevNum);
 				const dx = position.x - prevPosObj.x;
 				const dz = position.z - prevPosObj.z;
-				let rotY = meshRef.current!.rotation.y;
+				let rotY = facingRef.current;
 				if (Math.abs(dx) > Math.abs(dz)) {
 					rotY = dx > 0 ? Math.PI / 2 : -Math.PI / 2; // +x → right, -x → left
 				} else if (Math.abs(dz) > 0) {
 					// Flip Z-axis mapping to mirror former behavior on the right edge (3→6 should face downward)
 					rotY = dz > 0 ? 0 : Math.PI; // +z → forward, -z → back (relative to model)
 				}
-				meshRef.current!.rotation.y = rotY;
+				facingRef.current = rotY;
 
 				setAnimation("Walk");
 				setIsWalking?.(true);
@@ -364,16 +377,17 @@ const Model = () => {
 	// --- Smooth movement & arrival detection ---
 	useFrame((_, delta) => {
 		if (!meshRef.current) return;
+		const facing = meshRef.current.rotation;
+		// Taken as an angle between -180° and 180°, so she turns the short way.
+		const off = facingRef.current - facing.y;
+		const turn = Math.atan2(Math.sin(off), Math.cos(off));
+		facing.y += THREE.MathUtils.damp(0, turn, TURN_RATE, delta);
 		const current = meshRef.current.position;
 		const distance = current.distanceTo(targetPos.current);
 		// if not moving, ensure we’re in Idle and stop Walk action
 		if (!isMovingRef.current) {
 			if (animation === "Walk") {
 				setAnimation("Idle");
-				const walkAction = actions["Walk"];
-				if (walkAction) {
-					walkAction.stop();
-				}
 			}
 			smoothFollow();
 			// Set boardName only when mesh has fully arrived
@@ -413,8 +427,6 @@ const Model = () => {
 			// stepped through on the way — this is the one that means "landed".
 			sfx.play("land");
 			setIsWalking?.(false);
-			const walkAction = actions["Walk"];
-			if (walkAction) walkAction.stop();
 			// Proceed with any arrival logic (e.g., continue return path or resume a section jump)
 			if (typeof boardPositionRef.current === "number") {
 				if (
@@ -463,7 +475,7 @@ const Model = () => {
 	const startReturnPath = () => {
 		returnPathRef.current = [5, 4, 3, 2, 1, 0];
 		if (meshRef.current) {
-			returnRotationRef.current = meshRef.current.rotation.y;
+			returnRotationRef.current = facingRef.current;
 		}
 		const nextPos = returnPathRef.current.shift()!;
 		setBoardPosition!(nextPos);
@@ -561,21 +573,11 @@ const Model = () => {
 		) {
 			sectionDestRef.current = null;
 		}
-		const walkAction = actions["Walk"];
-		if (walkAction) {
-			walkAction.stop();
-		}
-		const currentAction = actions[prevActionRef.current];
-		const idleAction = actions["Idle"];
+		// The walk is left running for useCrossfade to fade. Stopping it here
+		// dropped her into the arms-out rest pose until the next clip took over.
 		switch (pos) {
 			case 0:
-				if (currentAction && idleAction) {
-					currentAction.fadeOut(0.3);
-					idleAction.reset().fadeIn(0.3).play();
-					prevActionRef.current = "Idle";
-				} else {
-					setAnimation("Idle");
-				}
+				setAnimation("Idle");
 				// Clear return path when we finally reach start
 				returnPathRef.current = null;
 				break;
@@ -652,13 +654,11 @@ const Model = () => {
 							waveTimeoutRef.current = null;
 						}
 						setAnimation("Idle");
-						prevActionRef.current = "Idle";
 						isMovingRef.current = false;
 						setIsWalking?.(false);
 					}, clip.duration * 1500);
 				} else {
 					setAnimation("Idle");
-					prevActionRef.current = "Idle";
 					isMovingRef.current = false;
 					setIsWalking?.(false);
 				}
@@ -673,27 +673,19 @@ const Model = () => {
 							waveTimeoutRef.current = null;
 						}
 						setAnimation("Idle");
-						prevActionRef.current = "Idle";
 						isMovingRef.current = false;
 						setIsWalking?.(false);
 					}, clip.duration * 1500);
 				} else {
 					setAnimation("Idle");
-					prevActionRef.current = "Idle";
 					isMovingRef.current = false;
 					setIsWalking?.(false);
 				}
 				break;
 			default:
-				if (currentAction && idleAction) {
-					currentAction.fadeOut(0.3);
-					idleAction.reset().fadeIn(0.3).play();
-					prevActionRef.current = "Idle";
-				} else {
-					setAnimation("Idle");
-				}
+				setAnimation("Idle");
 		}
-		meshRef.current!.rotation.y = 0;
+		facingRef.current = 0;
 	}
 
 	// --- Cleanup: arrival timeout ---

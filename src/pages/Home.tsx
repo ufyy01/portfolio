@@ -6,6 +6,7 @@ import "@/lib/sceneProgress";
 import { OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { NeutralToneMapping } from "three";
+import AdaptiveResolution from "../components/adaptiveResolution";
 import Dice from "../components/dice";
 import Model from "../components/model";
 import Board from "../components/board";
@@ -49,6 +50,7 @@ function Home() {
 				    boundary is the route's, so one late model would tear down the whole
 				    Canvas and rebuild the WebGL context behind the intro. */}
 				<SceneLights />
+				<AdaptiveResolution />
 				<Suspense fallback={null}>
 					<BoardMotion>
 						<Dice />
