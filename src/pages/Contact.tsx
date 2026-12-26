@@ -74,6 +74,19 @@ const Contact = () => {
 								/>
 								amazingufy@gmail.com
 							</a>
+							<a
+								href="https://www.linkedin.com/in/ufuoma-ohworakpo-1b4466a4"
+								target="_blank"
+								rel="noopener noreferrer"
+								className="flex items-center gap-3 text-lg text-slate-800 transition-colors hover:text-[#fc045c]">
+								<Icon
+									icon="line-md:linkedin"
+									width="24"
+									height="24"
+									color="#fc045c"
+								/>
+								LinkedIn
+							</a>
 						</div>
 
 						<div className={`${drawerCard} p-5 lg:w-1/2`}>

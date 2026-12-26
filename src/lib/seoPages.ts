@@ -13,6 +13,7 @@ import { WORK_PAGES, type WorkPage } from "./workPages";
 
 const EMAIL = "amazingufy@gmail.com";
 const GITHUB = "https://github.com/ufyy01";
+const LINKEDIN = "https://www.linkedin.com/in/ufuoma-ohworakpo-1b4466a4";
 const PERSON_ID = `${SITE}/#ufuoma`;
 
 const e = escapeHtml;
@@ -53,7 +54,7 @@ const person = {
 		"Godot",
 		"Node.js",
 	],
-	sameAs: [GITHUB],
+	sameAs: [GITHUB, LINKEDIN],
 };
 
 const website = {
@@ -139,7 +140,7 @@ function boardText(route?: BoardRoute) {
 		case "games":
 			return list(GAMES.map(({ name, blurb }) => `${e(name)}: ${e(blurb)}`));
 		case "contact":
-			return `<p>Email ${link(`mailto:${EMAIL}`, EMAIL)}, or find my code on ${link(GITHUB, "GitHub")}.</p>`;
+			return `<p>Email ${link(`mailto:${EMAIL}`, EMAIL)}, connect on ${link(LINKEDIN, "LinkedIn")}, or find my code on ${link(GITHUB, "GitHub")}.</p>`;
 		case "resume":
 			return `<p>${link("/Ufuoma_Ohworakpo_Software_Engineer_CV.pdf", "Read the resume as a PDF")}</p>`;
 		default:
@@ -214,7 +215,7 @@ const shell = (head: string, body: string, current?: string) => `<!DOCTYPE html>
 		</header>
 		<main>${body}</main>
 		<footer>
-			<p>${link(`mailto:${EMAIL}`, EMAIL)} · ${link(GITHUB, "GitHub")} · ${link("/projects", "All projects")} · ${link("/games", "Play the games")}</p>
+			<p>${link(`mailto:${EMAIL}`, EMAIL)} · ${link(LINKEDIN, "LinkedIn")} · ${link(GITHUB, "GitHub")} · ${link("/projects", "All projects")} · ${link("/games", "Play the games")}</p>
 		</footer>
 	</body>
 </html>
