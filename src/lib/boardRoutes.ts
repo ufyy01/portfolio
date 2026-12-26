@@ -28,44 +28,44 @@ export const BOARD_ROUTES: BoardRoute[] = [
 		label: "Resume",
 		position: 11,
 		boardName: "resume",
-		title: "Resume | Ufuoma Ohwo, Software Developer",
+		title: "Resume | Ufuoma Ohwo, Frontend & Mobile Software Engineer",
 		description:
-			"The full resume of Ufuoma Ohwo, a software developer building interactive, joyful web experiences.",
+			"Resume of Ufuoma Ohwo, a software engineer specialising in frontend and mobile development with React, Next.js, Vue, React Native and TypeScript since 2021.",
 	},
 	{
 		path: "projects",
 		label: "Projects",
 		position: 5,
 		boardName: "projects",
-		title: "Projects | Ufuoma Ohwo, Software Developer",
+		title: "Projects | Mobile Apps, Games & 3D Web by Ufuoma Ohwo",
 		description:
-			"Selected projects by Ufuoma Ohwo — what they do, how they were built, and what they are built with.",
+			"FaithLog, a React Native Bible journal. Oya RUN!, a Lagos platformer made in Godot. A 3D portfolio in React Three Fiber. See how they were built.",
 	},
 	{
 		path: "skills",
 		label: "Skills",
 		position: 4,
 		boardName: "skills",
-		title: "Skills | Ufuoma Ohwo, Software Developer",
+		title: "Skills | React, React Native, Three.js & Node.js | Ufuoma Ohwo",
 		description:
-			"The languages, frameworks and tools Ufuoma Ohwo works with day to day.",
+			"The tools Ufuoma Ohwo builds with: React, Next.js, Vue, Nuxt, React Native, Expo, TypeScript, Node.js, Three.js, React Three Fiber and GSAP.",
 	},
 	{
 		path: "contact",
 		label: "Contact",
 		position: 8,
 		boardName: "contact",
-		title: "Contact | Ufuoma Ohwo, Software Developer",
-		description: "Get in touch with Ufuoma Ohwo, software developer.",
+		title: "Contact Ufuoma Ohwo | Web, Mobile & 3D Developer",
+		description: "Get in touch with Ufuoma Ohwo about web development, mobile apps, 3D websites or games.",
 	},
 	{
 		path: "games",
 		label: "Games",
 		position: 10,
 		boardName: "controller",
-		title: "Games | Ufuoma Ohwo, Software Developer",
+		title: "Free Browser Mini-Games & a Daily Word Puzzle | Ufuoma Ohwo",
 		description:
-			"Six small games hidden in a portfolio, a new daily puzzle, and links to challenge a friend.",
+			"Play Danfo Dash, Jollof Merge, Talking Drum and three more free browser games, with a new word puzzle every day and links to challenge a friend.",
 	},
 ];
 
