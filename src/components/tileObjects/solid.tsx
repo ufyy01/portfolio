@@ -19,8 +19,16 @@ const Solid = ({ children }: { children: ReactNode }) => {
 		const mesh = merged.current;
 		if (!group || !mesh) return;
 
-		group.updateWorldMatrix(true, true);
-		const toGroup = group.matrixWorld.clone().invert();
+		// Worked up from each part to this group, not back from world positions:
+		// something shrunk to nothing, like the music notes, can't be undone.
+		const placeInGroup = (part: THREE.Object3D) => {
+			const matrix = new THREE.Matrix4();
+			for (let at = part; at !== group; at = at.parent!) {
+				at.updateMatrix();
+				matrix.premultiply(at.matrix);
+			}
+			return matrix;
+		};
 		const pieces: THREE.BufferGeometry[] = [];
 		let roughness = 0;
 		group.traverse((part) => {
@@ -32,9 +40,7 @@ const Solid = ({ children }: { children: ReactNode }) => {
 				if (name !== "position" && name !== "normal") piece.deleteAttribute(name);
 			}
 			piece.clearGroups();
-			piece.applyMatrix4(
-				new THREE.Matrix4().multiplyMatrices(toGroup, part.matrixWorld),
-			);
+			piece.applyMatrix4(placeInGroup(part));
 			const count = piece.attributes.position.count;
 			const colours = new Float32Array(count * 3);
 			for (let i = 0; i < count; i++) material.color.toArray(colours, i * 3);

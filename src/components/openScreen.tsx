@@ -17,6 +17,7 @@ import { useIsLowEndAndroid, useSkyTheme } from "@/lib/sky";
 import { useIsMobile, usePrefersReducedMotion } from "@/lib/useMoble";
 import { useOverflowHint } from "@/lib/useOverflowHint";
 import { BOARD_ROUTES, type BoardRoute } from "@/lib/boardRoutes";
+import { WORK_PAGES } from "@/lib/workPages";
 import {
 	cloudSrcSet,
 	DRIFTING_CLOUD_SIZES,
@@ -598,6 +599,22 @@ const OpenScreen = ({
 								);
 							})}
 						</div>
+
+						<nav
+							aria-label="My work, as plain pages"
+							className="intro-item pb-2 text-sm text-white/90">
+							Rather just read?{" "}
+							{WORK_PAGES.map((page, i) => (
+								<span key={page.path}>
+									{i > 0 && " · "}
+									<a
+										href={`/${page.path}`}
+										className="font-semibold underline underline-offset-2 hover:text-white">
+										{page.label}
+									</a>
+								</span>
+							))}
+						</nav>
 					</div>
 
 					<div className="relative px-6 pb-6 pt-4 md:px-8">

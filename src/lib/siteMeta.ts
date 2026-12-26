@@ -1,5 +1,3 @@
-import type { BoardRoute } from "./boardRoutes";
-
 /**
  * What each address says about itself. Shared by the build, which writes it into
  * every page's HTML for crawlers that never run a script, and by the Seo
@@ -10,11 +8,11 @@ import type { BoardRoute } from "./boardRoutes";
  */
 
 // The apex domain redirects here, and not every preview crawler follows that.
-const SITE = "https://www.ufuomaohwo.online";
+export const SITE = "https://www.ufuomaohwo.online";
 
-const DEFAULT_TITLE = "Ufuoma Ohwo Software Developer Portfolio";
+const DEFAULT_TITLE = "Ufuoma Ohwo | Web, Mobile & 3D Software Developer";
 const DEFAULT_DESCRIPTION =
-	"Welcome to my portfolio! I am Ufuoma Ohwo, a software developer building web and mobile apps, and games.";
+	"Ufuoma Ohwo is a software developer building websites in React, mobile apps in React Native, 3D web in Three.js, and games. Roll the dice and explore.";
 
 export type MetaTag = {
 	attr: "name" | "property";
@@ -22,7 +20,10 @@ export type MetaTag = {
 	content: string;
 };
 
-export function pageMeta(route?: BoardRoute) {
+/** The parts of a page that its metadata is made from. */
+export type PageInfo = { path: string; title: string; description: string };
+
+export function pageMeta(route?: PageInfo) {
 	const title = route?.title ?? DEFAULT_TITLE;
 	const description = route?.description ?? DEFAULT_DESCRIPTION;
 	const url = route ? `${SITE}/${route.path}` : `${SITE}/`;
@@ -30,13 +31,25 @@ export function pageMeta(route?: BoardRoute) {
 
 	const tags: MetaTag[] = [
 		{ attr: "name", key: "description", content: description },
+		{
+			attr: "name",
+			key: "robots",
+			content: "index, follow, max-image-preview:large, max-snippet:-1",
+		},
+		{ attr: "name", key: "author", content: "Ufuoma Ohwo" },
 		{ attr: "property", key: "og:type", content: "website" },
+		{ attr: "property", key: "og:site_name", content: "Ufuoma Ohwo" },
 		{ attr: "property", key: "og:title", content: title },
 		{ attr: "property", key: "og:description", content: description },
 		{ attr: "property", key: "og:url", content: url },
 		{ attr: "property", key: "og:image", content: image },
 		{ attr: "property", key: "og:image:width", content: "1209" },
 		{ attr: "property", key: "og:image:height", content: "632" },
+		{
+			attr: "property",
+			key: "og:image:alt",
+			content: "A 3D board game with a character on the Start tile",
+		},
 		{ attr: "name", key: "twitter:card", content: "summary_large_image" },
 		{ attr: "name", key: "twitter:title", content: title },
 		{ attr: "name", key: "twitter:description", content: description },
@@ -46,7 +59,7 @@ export function pageMeta(route?: BoardRoute) {
 	return { title, url, tags };
 }
 
-const escapeHtml = (text: string) =>
+export const escapeHtml = (text: string) =>
 	text
 		.replace(/&/g, "&amp;")
 		.replace(/"/g, "&quot;")
@@ -54,7 +67,7 @@ const escapeHtml = (text: string) =>
 		.replace(/>/g, "&gt;");
 
 /** The same metadata as markup, for the HTML files the build writes. */
-export function renderHead(route?: BoardRoute): string {
+export function renderHead(route?: PageInfo): string {
 	const { title, url, tags } = pageMeta(route);
 	return [
 		`<title>${escapeHtml(title)}</title>`,
