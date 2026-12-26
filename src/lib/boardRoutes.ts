@@ -56,7 +56,7 @@ export const BOARD_ROUTES: BoardRoute[] = [
 		position: 8,
 		boardName: "contact",
 		title: "Contact Ufuoma Ohwo | Web, Mobile & 3D Developer",
-		description: "Get in touch with Ufuoma Ohwo about web development, mobile apps, 3D websites or games.",
+		description: "Get in touch with Ufuoma Ohwo in Lagos, Nigeria, about web development, mobile apps, 3D websites or games.",
 	},
 	{
 		path: "games",

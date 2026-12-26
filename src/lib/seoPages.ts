@@ -1,5 +1,14 @@
 import { BOARD_ROUTES, type BoardRoute } from "./boardRoutes";
 import { GAMES } from "./games";
+import {
+	ABOUT,
+	CV,
+	EDUCATION,
+	EXPERIENCE,
+	PORTFOLIO_PAGE,
+	SERVICES,
+	SKILLS,
+} from "./profile";
 import { PROJECTS, type Project } from "./projects";
 import { escapeHtml, renderHead, SITE } from "./siteMeta";
 import { WORK_PAGES, type WorkPage } from "./workPages";
@@ -36,6 +45,11 @@ const person = {
 	url: `${SITE}/`,
 	email: `mailto:${EMAIL}`,
 	jobTitle: "Software Engineer",
+	address: {
+		"@type": "PostalAddress",
+		addressLocality: "Lagos",
+		addressCountry: "NG",
+	},
 	description:
 		"Software engineer building websites, mobile apps, 3D web experiences and games.",
 	knowsAbout: [
@@ -142,7 +156,7 @@ function boardText(route?: BoardRoute) {
 		case "contact":
 			return `<p>Email ${link(`mailto:${EMAIL}`, EMAIL)}, connect on ${link(LINKEDIN, "LinkedIn")}, or find my code on ${link(GITHUB, "GitHub")}.</p>`;
 		case "resume":
-			return `<p>${link("/Ufuoma_Ohworakpo_Software_Engineer_CV.pdf", "Read the resume as a PDF")}</p>`;
+			return `<p>${link(CV, "Read the resume as a PDF")}</p>`;
 		default:
 			return "<p>This portfolio is a 3D board game. Roll the dice and each tile opens a part of my work.</p>";
 	}
@@ -154,9 +168,10 @@ function boardText(route?: BoardRoute) {
  */
 export const boardOutline = (route?: BoardRoute) => `<section class="text-version" aria-label="Text version">
 			<h2>${e(route ? `${route.label}: Ufuoma Ohwo` : "Ufuoma Ohwo, web, mobile and 3D software developer")}</h2>
-			<p>${e(route?.description ?? "I'm a software developer building websites with React and Next.js, mobile apps with React Native, interactive 3D with Three.js, and games.")}</p>
+			<p>${e(route?.description ?? "I'm a software developer in Lagos, Nigeria, building websites with React and Next.js, mobile apps with React Native, interactive 3D with Three.js, and games.")}</p>
 			${boardText(route)}
 			<nav aria-label="Text pages">${list([
+				link(`/${PORTFOLIO_PAGE.path}`, "My portfolio on one page"),
 				...WORK_PAGES.map((page) => link(`/${page.path}`, page.heading)),
 				...BOARD_ROUTES.map((other) => link(`/${other.path}`, other.label)),
 			])}</nav>
@@ -183,11 +198,31 @@ p,ul{max-width:42rem}
 .button{display:inline-block;padding:.6rem 1.25rem;border-radius:.6rem;background:#d0034c;color:#fff;font:italic 600 1.1rem Fraunces,Georgia,serif;text-decoration:none}
 .button.quiet{background:#fff;color:#a3033c;box-shadow:inset 0 0 0 2px #fc045c55}
 .project{display:grid;gap:1.25rem;background:#fff;border-radius:1rem;padding:1.25rem;margin:1rem 0;box-shadow:0 8px 24px #48114514}
-.project img{width:100%;height:16rem;object-fit:contain;border-radius:.6rem;background:#fdf2f8}
+.project img{width:100%;height:auto;max-height:16rem;object-fit:contain;border-radius:.6rem;background:#fdf2f8}
 .project p{margin:.5rem 0}
 @media(min-width:46rem){.project{grid-template-columns:18rem 1fr;align-items:center}}
 .tags{display:flex;flex-wrap:wrap;gap:.4rem;padding:0;list-style:none}
 .tags li{background:#fff;border:1px solid #fc045c33;border-radius:99px;padding:.15rem .75rem;font-size:.95rem;color:#a3033c}
+.hero{display:grid;gap:2rem;align-items:center;padding-block:1.5rem 1rem}
+.hero h1{font-size:clamp(2.6rem,8vw,4.5rem);line-height:1.05;margin:0 0 1rem}
+.hero img{display:block;width:100%;height:auto;border-radius:1rem;box-shadow:0 16px 40px #48114533}
+.hero .play{display:block;text-align:center;font-weight:600}
+.hero .play span{display:block;margin-top:.75rem}
+section{scroll-margin-top:1rem}
+.services{display:grid;gap:1.5rem 2.5rem;max-width:none;margin:1.25rem 0 0}
+.services p{margin:.35rem 0 0}
+.jobs{list-style:none;padding:0;max-width:none;margin:1.25rem 0 0}
+.jobs li{display:grid;gap:.15rem 2rem;padding:1.25rem 0;border-top:1px solid #4811451f}
+.jobs p{margin:.25rem 0 0}
+.when{color:#64748b}
+.skills{display:grid;gap:.75rem 2rem;margin:1.25rem 0 0}
+.skills dt{font-weight:600;color:#a3033c}
+.skills dd{margin:0}
+.contact{background:#fff;border-radius:1rem;padding:1.5rem;margin-top:3rem;box-shadow:0 8px 24px #48114514}
+.contact h2{margin-top:0}
+@media(min-width:46rem){.hero{grid-template-columns:1.1fr 1fr;gap:3rem;padding-block:2.5rem 1rem}.services{grid-template-columns:1fr 1fr}.jobs li,.skills{grid-template-columns:13rem 1fr}.contact{padding:2.5rem}}
+.contact .actions{margin-bottom:0}
+footer p{max-width:none}
 footer{margin-top:3rem;padding-block:1.5rem 2.5rem;border-top:1px solid #4811451f}
 `.trim();
 
@@ -207,15 +242,15 @@ const shell = (head: string, body: string, current?: string) => `<!DOCTYPE html>
 	</head>
 	<body>
 		<header>
-			<a class="name" href="/">Ufuoma Ohwo</a>
+			<a class="name" href="/${PORTFOLIO_PAGE.path}">Ufuoma Ohwo</a>
 			<nav aria-label="Pages">${WORK_PAGES.map(
 				(page) =>
 					`<a href="/${page.path}"${page.path === current ? ' aria-current="page"' : ""}>${e(page.label)}</a>`,
-			).join("")}${link("/resume", "Resume")}${link("/contact", "Contact")}</nav>
+			).join("")}${link(CV, "Resume")}${link(`/${PORTFOLIO_PAGE.path}#contact`, "Contact")}</nav>
 		</header>
 		<main>${body}</main>
 		<footer>
-			<p>${link(`mailto:${EMAIL}`, EMAIL)} · ${link(LINKEDIN, "LinkedIn")} · ${link(GITHUB, "GitHub")} · ${link("/projects", "All projects")} · ${link("/games", "Play the games")}</p>
+			<p>Lagos, Nigeria · ${link(`mailto:${EMAIL}`, EMAIL)} · ${link(LINKEDIN, "LinkedIn")} · ${link(GITHUB, "GitHub")} · ${link(`/${PORTFOLIO_PAGE.path}#projects`, "All projects")} · ${link("/games", "Play the games")} · ${link("/", "Play the 3D board")}</p>
 		</footer>
 	</body>
 </html>
@@ -284,6 +319,68 @@ export function renderWorkPage(page: WorkPage) {
 	return shell(head, body, page.path);
 }
 
+/** The whole portfolio as one ordinary page, for anyone who'd rather not play. */
+export function renderPortfolio() {
+	const head = [
+		renderHead(PORTFOLIO_PAGE),
+		jsonLd([
+			website,
+			person,
+			{
+				"@type": "ProfilePage",
+				url: `${SITE}/${PORTFOLIO_PAGE.path}`,
+				name: PORTFOLIO_PAGE.title,
+				mainEntity: { "@id": PERSON_ID },
+				isPartOf: { "@id": website["@id"] },
+			},
+			breadcrumbs(PORTFOLIO_PAGE.path, PORTFOLIO_PAGE.label),
+			...PROJECTS.flatMap(appData),
+		]),
+	].join("\n\t\t");
+
+	const body = `
+			<section class="hero">
+				<div>
+					<h1>Ufuoma Ohwo</h1>
+					<p class="lead">I'm a software engineer in Lagos, Nigeria. I build websites, mobile apps, 3D for the browser, and the occasional game.</p>
+					<p><strong>Open to new roles and freelance work.</strong></p>
+					<p class="actions"><a class="button" href="mailto:${EMAIL}">Work with me</a><a class="button quiet" href="${e(CV)}">Read my resume</a></p>
+				</div>
+				<a class="play" href="/"><img src="/images/board.jpg" width="1200" height="630" alt="My portfolio as a 3D board game, with a dice and a character standing on the board" /><span>Play this portfolio as a 3D board game</span></a>
+			</section>
+			<section id="about">
+				<h2>About me</h2>
+				${ABOUT.map((text) => `<p>${e(text)}</p>`).join("")}
+			</section>
+			<section id="projects">
+				<h2>Projects</h2>
+				${PROJECTS.map(projectCard).join("")}
+			</section>
+			<section id="services">
+				<h2>What I do</h2>
+				<div class="services">${WORK_PAGES.map((page) => `<div><h3>${link(`/${page.path}`, page.service)}</h3><p>${e(SERVICES[page.path])}</p></div>`).join("")}</div>
+			</section>
+			<section id="experience">
+				<h2>Experience</h2>
+				<ul class="jobs">${EXPERIENCE.map(({ company, role, dates, text }) => `<li><span class="when">${e(dates)}</span><div><h3>${e(company)}</h3><strong>${e(role)}</strong><p>${e(text)}</p></div></li>`).join("")}</ul>
+			</section>
+			<section id="skills">
+				<h2>Skills</h2>
+				<dl class="skills">${SKILLS.map(({ name, items }) => `<dt>${e(name)}</dt><dd>${e(items.join(", "))}</dd>`).join("")}</dl>
+			</section>
+			<section id="education">
+				<h2>Education</h2>
+				<ul class="jobs">${EDUCATION.map(({ name, place, year }) => `<li><span class="when">${e(year)}</span><div><h3>${e(name)}</h3>${e(place)}</div></li>`).join("")}</ul>
+			</section>
+			<section id="contact" class="contact">
+				<h2>Let's talk</h2>
+				<p>Tell me about the project you're working on, or just say hi.</p>
+				<p class="actions"><a class="button" href="mailto:${EMAIL}">${EMAIL}</a><a class="button quiet" href="${LINKEDIN}">LinkedIn</a><a class="button quiet" href="${GITHUB}">GitHub</a></p>
+			</section>
+		`;
+	return shell(head, body);
+}
+
 export const renderNotFound = () =>
 	shell(
 		`<title>Page not found | Ufuoma Ohwo</title>
@@ -291,7 +388,7 @@ export const renderNotFound = () =>
 		`
 			<h1>You've rolled off the board</h1>
 			<p class="lead">There's nothing at this address. Let's get you back to somewhere there is.</p>
-			<p class="actions"><a class="button" href="/">Back to Start</a><a class="button quiet" href="/projects">See my projects</a></p>
+			<p class="actions"><a class="button" href="/">Back to Start</a><a class="button quiet" href="/${PORTFOLIO_PAGE.path}">See my portfolio</a></p>
 		`,
 	);
 
@@ -307,6 +404,10 @@ export function renderSitemap() {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${[
 	entry("", ["/images/board.jpg"]),
+	entry(
+		PORTFOLIO_PAGE.path,
+		PROJECTS.map((project) => project.image),
+	),
 	...WORK_PAGES.map((page) =>
 		entry(
 			page.path,

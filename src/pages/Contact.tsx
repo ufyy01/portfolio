@@ -87,6 +87,15 @@ const Contact = () => {
 								/>
 								LinkedIn
 							</a>
+							<p className="flex items-center gap-3 text-lg text-slate-800">
+								<Icon
+									icon="line-md:map-marker-filled"
+									width="24"
+									height="24"
+									color="#fc045c"
+								/>
+								Lagos, Nigeria
+							</p>
 						</div>
 
 						<div className={`${drawerCard} p-5 lg:w-1/2`}>

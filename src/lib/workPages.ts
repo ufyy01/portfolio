@@ -7,6 +7,8 @@ export type WorkPage = {
 	path: string;
 	/** Short name for links. */
 	label: string;
+	/** The kind of work, in a few words. */
+	service: string;
 	title: string;
 	description: string;
 	heading: string;
@@ -22,12 +24,13 @@ export const WORK_PAGES: WorkPage[] = [
 	{
 		path: "web-developer",
 		label: "Web",
-		title: "Web Developer: React, Next.js, Vue & Nuxt | Ufuoma Ohwo",
+		service: "Web development",
+		title: "React & Next.js Web Developer in Lagos, Nigeria | Ufuoma Ohwo",
 		description:
-			"Ufuoma Ohwo is a frontend web developer working in React, Next.js, Vue, Nuxt and TypeScript since 2021, on ordering sites, storefronts and dashboards.",
+			"Ufuoma Ohwo is a frontend web developer in Lagos, Nigeria, building ordering sites, storefronts and dashboards in React, Next.js, Vue and Nuxt.",
 		heading: "Web developer working in React, Next.js, Vue and Nuxt",
 		intro: [
-			"I'm Ufuoma Ohwo, a software engineer who specialises in the frontend. I've been building for the web with JavaScript and TypeScript since 2021: high-traffic ordering sites, vendor storefronts, and the internal dashboards teams run their day on.",
+			"I'm Ufuoma Ohwo, a software engineer in Lagos, Nigeria, and I specialise in the frontend. I've been building for the web with JavaScript and TypeScript since 2021: high-traffic ordering sites, vendor storefronts, and the internal dashboards teams run their day on.",
 			"I care about the numbers as much as the pixels. A page should look right, load quickly on an ordinary phone, and make the next step obvious.",
 		],
 		sections: [
@@ -63,6 +66,11 @@ export const WORK_PAGES: WorkPage[] = [
 		],
 		questions: [
 			{
+				question: "Where are you based?",
+				answer:
+					"Lagos, Nigeria. I've worked remotely too, so distance isn't a problem.",
+			},
+			{
 				question: "Do you work with React or Vue?",
 				answer:
 					"Both. I've shipped production work in React and Next.js, and in Vue and Nuxt.",
@@ -77,12 +85,13 @@ export const WORK_PAGES: WorkPage[] = [
 	{
 		path: "mobile-app-developer",
 		label: "Mobile",
-		title: "Mobile App Developer: React Native & Expo | Ufuoma Ohwo",
+		service: "Mobile apps",
+		title: "React Native App Developer in Lagos, Nigeria | Ufuoma Ohwo",
 		description:
-			"Ufuoma Ohwo builds iOS and Android apps with React Native and Expo. See FaithLog, a Bible journal app live on the App Store and Google Play.",
+			"Ufuoma Ohwo is a mobile app developer in Lagos, Nigeria, building iOS and Android apps with React Native and Expo. See FaithLog and Oya RUN!",
 		heading: "Mobile app developer for iOS and Android",
 		intro: [
-			"I'm Ufuoma Ohwo, and I build mobile apps with React Native and Expo: one TypeScript codebase, released on both the App Store and Google Play.",
+			"I'm Ufuoma Ohwo, a mobile app developer in Lagos, Nigeria. I build with React Native and Expo: one TypeScript codebase, released on both the App Store and Google Play.",
 			"I take my own apps the whole way, from the first sketch to store release, so I know the parts that come after the code: store listings, in-app purchases, updates, and the phones people actually own.",
 		],
 		sections: [
@@ -131,12 +140,13 @@ export const WORK_PAGES: WorkPage[] = [
 	{
 		path: "3d-web-developer",
 		label: "3D",
+		service: "3D on the web",
 		title: "3D Web Developer: Three.js & React Three Fiber | Ufuoma Ohwo",
 		description:
 			"Ufuoma Ohwo builds interactive 3D websites with Three.js, React Three Fiber and GSAP, including this playable 3D board game portfolio.",
 		heading: "3D web developer working in Three.js and React Three Fiber",
 		intro: [
-			"I'm Ufuoma Ohwo, and I make interactive 3D for the browser: scenes you can play with, on a phone or a laptop, with nothing to install.",
+			"I'm Ufuoma Ohwo, and from Lagos, Nigeria, I make interactive 3D for the browser: scenes you can play with, on a phone or a laptop, with nothing to install.",
 			"This portfolio is the example. It's a 3D board game with an animated character who walks from tile to tile, a dice you can shake your phone to roll, and a floating object on each tile that wakes up when you land on it.",
 		],
 		sections: [
@@ -183,12 +193,13 @@ export const WORK_PAGES: WorkPage[] = [
 	{
 		path: "game-developer",
 		label: "Games",
+		service: "Games",
 		title: "Game Developer: Godot & Browser Games | Ufuoma Ohwo",
 		description:
 			"Ufuoma Ohwo makes mobile and browser games, including Oya RUN!, a Lagos platformer built in Godot and live on the App Store and Google Play.",
 		heading: "Game developer making mobile and browser games",
 		intro: [
-			"I'm Ufuoma Ohwo, and I make games with a lot of home in them: danfos, market stalls, go-slow traffic and party jollof.",
+			"I'm Ufuoma Ohwo, I live in Lagos, and I make games with a lot of home in them: danfos, market stalls, go-slow traffic and party jollof.",
 			"Oya RUN! is the big one, a story-led platformer set in a playful Lagos. The small ones live on this site, and you can play them in your browser right now.",
 		],
 		sections: [

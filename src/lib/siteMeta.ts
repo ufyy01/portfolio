@@ -12,7 +12,7 @@ export const SITE = "https://www.ufuomaohwo.online";
 
 const DEFAULT_TITLE = "Ufuoma Ohwo | Web, Mobile & 3D Software Developer";
 const DEFAULT_DESCRIPTION =
-	"Ufuoma Ohwo is a software developer building websites in React, mobile apps in React Native, 3D web in Three.js, and games. Roll the dice and explore.";
+	"Ufuoma Ohwo is a software developer in Lagos, Nigeria, building websites, mobile apps, 3D web experiences and games. Roll the dice and explore.";
 
 export type MetaTag = {
 	attr: "name" | "property";
