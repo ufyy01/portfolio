@@ -1,8 +1,11 @@
-import { randomInt, type Rng } from "./rng";
+import { createRng, randomInt, type Rng } from "./rng";
 
-/** The sliding and merging behind Jollof Merge. 0 is an empty square. */
+/**
+ * The kitchen behind Jollof Merge. Ingredients stay on the square they arrived
+ * on; the only thing that ever moves is the one being dragged onto its match.
+ * Deliveries keep coming, faster and faster, until there is no room for one.
+ */
 export const SIDE = 4;
-export type Direction = "left" | "right" | "up" | "down";
 
 /** Each merge moves one step along. Level 1 is the first. */
 export const DISHES = [
@@ -20,59 +23,88 @@ export const DISHES = [
 /** The dish that counts as having made it: party jollof. */
 export const PARTY_JOLLOF = 9;
 
-function slideRow(row: number[]) {
-	const tiles = row.filter(Boolean);
-	const out: number[] = [];
-	let gained = 0;
-	for (let i = 0; i < tiles.length; i++) {
-		if (tiles[i] === tiles[i + 1] && tiles[i] < DISHES.length) {
-			out.push(tiles[i] + 1);
-			gained += 2 ** (tiles[i] + 1);
-			i++;
-		} else {
-			out.push(tiles[i]);
+export type Item = { id: number; level: number };
+
+/** Pairs to begin with, so the first move is there to be found. */
+const OPENING = [1, 1, 1, 1, 2, 2];
+const SLOWEST = 2.3;
+const FASTEST = 0.45;
+
+/** Seconds until the next delivery, by how long the game has been going. */
+export const deliveryGap = (seconds: number) =>
+	Math.max(FASTEST, SLOWEST - seconds * 0.0115);
+
+export class Kitchen {
+	private rng: Rng;
+	private nextId = 1;
+	private elapsed = 0;
+	private waited = 0;
+	board: (Item | null)[] = Array<Item | null>(SIDE * SIDE).fill(null);
+	score = 0;
+	best = 0;
+	over = false;
+
+	constructor(seed: string) {
+		this.rng = createRng(seed);
+		for (const level of OPENING) this.place(level);
+	}
+
+	get empty() {
+		return this.board.filter((item) => item === null).length;
+	}
+
+	/** How close the next delivery is, from 0 to 1. */
+	get due() {
+		return Math.min(1, this.waited / deliveryGap(this.elapsed));
+	}
+
+	canMerge(from: number, to: number) {
+		const a = this.board[from];
+		const b = this.board[to];
+		return (
+			!this.over &&
+			from !== to &&
+			a !== null &&
+			b !== null &&
+			a.level === b.level &&
+			a.level < DISHES.length
+		);
+	}
+
+	/** Puts one onto its match. Everything else stays exactly where it is. */
+	merge(from: number, to: number) {
+		if (!this.canMerge(from, to)) return false;
+		const level = this.board[to]!.level + 1;
+		this.board[from] = null;
+		this.board[to] = { id: this.nextId++, level };
+		this.best = Math.max(this.best, level);
+		this.score += 2 ** level;
+		return true;
+	}
+
+	/** Moves the clock on, and says whether a delivery changed anything. */
+	tick(delta: number) {
+		if (this.over) return false;
+		this.elapsed += delta;
+		this.waited += delta;
+		if (this.waited < deliveryGap(this.elapsed)) return false;
+		this.waited = 0;
+		if (this.empty === 0) {
+			this.over = true;
+			return true;
 		}
+		// Better ingredients turn up as the cooking gets further on.
+		const reach = Math.min(5, Math.max(1, this.best - 2));
+		this.place(1 + Math.min(randomInt(this.rng, reach), randomInt(this.rng, reach)));
+		return true;
 	}
-	while (out.length < SIDE) out.push(0);
-	return { row: out, gained };
-}
 
-/** The squares of one line, listed from the edge the tiles slide towards. */
-function lineCells(line: number, direction: Direction): number[] {
-	const cells = Array.from({ length: SIDE }, (_, i) =>
-		direction === "left" || direction === "right"
-			? line * SIDE + i
-			: i * SIDE + line,
-	);
-	return direction === "right" || direction === "down"
-		? cells.reverse()
-		: cells;
-}
-
-export function slide(board: number[], direction: Direction) {
-	const next = [...board];
-	let gained = 0;
-	for (let line = 0; line < SIDE; line++) {
-		const cells = lineCells(line, direction);
-		const result = slideRow(cells.map((cell) => board[cell]));
-		gained += result.gained;
-		cells.forEach((cell, i) => {
-			next[cell] = result.row[i];
-		});
+	private place(level: number) {
+		const free = this.board.flatMap((item, i) => (item === null ? [i] : []));
+		this.board[free[randomInt(this.rng, free.length)]] = {
+			id: this.nextId++,
+			level,
+		};
+		this.best = Math.max(this.best, level);
 	}
-	return { board: next, gained, moved: next.some((v, i) => v !== board[i]) };
 }
-
-/** Adds one tile to an empty square: usually a seedling, sometimes a step up. */
-export function addTile(board: number[], rng: Rng) {
-	const empty = board.flatMap((value, i) => (value === 0 ? [i] : []));
-	if (empty.length === 0) return board;
-	const next = [...board];
-	next[empty[randomInt(rng, empty.length)]] = rng() < 0.9 ? 1 : 2;
-	return next;
-}
-
-export const isStuck = (board: number[]) =>
-	(["left", "up"] as const).every(
-		(direction) => !slide(board, direction).moved,
-	) && !board.includes(0);

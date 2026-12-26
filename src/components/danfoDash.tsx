@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import GameShell, {
-	GameOverCard,
-	gameBoardSquare,
-	gameChip,
-} from "./gameShell";
+import GameShell, { GameOverCard, gameChip } from "./gameShell";
 import {
 	COIN,
 	COIN_POINTS,
@@ -20,12 +16,15 @@ import {
 	POP_SECONDS,
 	SIZE,
 	type Pop,
+	type View,
 } from "@/lib/danfoDraw";
 import type { GameProps } from "@/lib/games";
 import { sfx } from "@/lib/sfx";
 
 /** Seconds to slide across one lane. */
 const LANE_CHANGE = 0.11;
+/** The least road ever shown, bottom to top, or there is no time to react. */
+const MIN_AHEAD = 350;
 
 const DanfoDash = ({ session, onRestart, onBack }: GameProps) => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -62,25 +61,31 @@ const DanfoDash = ({ session, onRestart, onBack }: GameProps) => {
 		const canvas = canvasRef.current;
 		const ctx = canvas?.getContext("2d");
 		if (!canvas || !ctx) return null;
-		const pixels = Math.round(
-			canvas.clientWidth * Math.min(2, window.devicePixelRatio || 1),
-		);
-		if (pixels > 0 && canvas.width !== pixels) {
-			canvas.width = pixels;
-			canvas.height = pixels;
+		const ratio = Math.min(2, window.devicePixelRatio || 1);
+		const width = Math.round(canvas.clientWidth * ratio);
+		const height = Math.round(canvas.clientHeight * ratio);
+		if (width === 0 || height === 0) return null;
+		if (canvas.width !== width || canvas.height !== height) {
+			canvas.width = width;
+			canvas.height = height;
 		}
-		ctx.setTransform(canvas.width / SIZE, 0, 0, canvas.height / SIZE, 0, 0);
-		return ctx;
+		// As big as it goes while keeping the whole road, and enough of what's
+		// coming, in sight. The rest is more road ahead or more market beside it.
+		const scale = Math.min(width / SIZE, height / MIN_AHEAD);
+		ctx.setTransform(scale, 0, 0, scale, 0, 0);
+		const view: View = { width: width / scale, height: height / scale };
+		return { ctx, view };
 	}, []);
 
 	// The road before setting off, and again if the sheet is resized meanwhile.
 	useEffect(() => {
 		if (phase !== "ready" || !canvasRef.current) return;
 		const road = new Road(session.seed);
-		road.extend(0, SIZE * 2);
 		const draw = () => {
-			const ctx = prepare();
-			if (ctx) drawRoad(ctx, road, 0, LANES[1], 0);
+			const stage = prepare();
+			if (!stage) return;
+			road.extend(-SIZE, stage.view.height + SIZE);
+			drawRoad(stage.ctx, stage.view, road, 0, LANES[1], 0);
 		};
 		const observer = new ResizeObserver(draw);
 		observer.observe(canvasRef.current);
@@ -103,7 +108,11 @@ const DanfoDash = ({ session, onRestart, onBack }: GameProps) => {
 			const delta = Math.min(0.034, Math.max(0, now - last) / 1000);
 			last = now;
 			distance += speedAt(distance) * delta;
-			road.extend(distance - SIZE, distance + SIZE * 2);
+			const stage = prepare();
+			road.extend(
+				distance - SIZE,
+				distance + (stage?.view.height ?? SIZE) + SIZE,
+			);
 
 			const goal = LANES[laneRef.current];
 			const step = ((LANES[1] - LANES[0]) / LANE_CHANGE) * delta;
@@ -141,8 +150,10 @@ const DanfoDash = ({ session, onRestart, onBack }: GameProps) => {
 				});
 			}
 
-			const ctx = prepare();
-			if (ctx) drawRoad(ctx, road, distance, x, (goal - x) * 0.004, pops);
+			if (stage) {
+				const lean = (goal - x) * 0.004;
+				drawRoad(stage.ctx, stage.view, road, distance, x, lean, pops);
+			}
 			setPoints(pointsFor(distance, coins, passengers));
 
 			if (crashed) {
@@ -159,7 +170,12 @@ const DanfoDash = ({ session, onRestart, onBack }: GameProps) => {
 	return (
 		<GameShell
 			title="Danfo Dash"
-			hint="Tap left or right to change lane, or use the arrow keys. Grab ₦, and pass close to bus stops to pick people up."
+			immersive
+			hint={
+				phase === "ready"
+					? "Tap left or right to change lane, or use the arrow keys. Grab ₦, and pass close to bus stops to pick people up."
+					: undefined
+			}
 			onRestart={onRestart}
 			onBack={onBack}
 			status={
@@ -183,7 +199,7 @@ const DanfoDash = ({ session, onRestart, onBack }: GameProps) => {
 			}>
 			<div
 				data-vaul-no-drag
-				className={`${gameBoardSquare} relative touch-none select-none overflow-hidden rounded-lg shadow-md`}
+				className="relative h-full w-full touch-none select-none"
 				onPointerDown={(event) => {
 					const box = event.currentTarget.getBoundingClientRect();
 					steer(event.clientX < box.left + box.width / 2 ? -1 : 1);
@@ -195,7 +211,7 @@ const DanfoDash = ({ session, onRestart, onBack }: GameProps) => {
 					style={{ display: "block", width: "100%", height: "100%" }}
 				/>
 				{phase === "ready" && (
-					<div className="pointer-events-none absolute inset-x-0 top-1/4 flex items-center justify-center gap-3 font-fraunces text-xl italic text-white drop-shadow-md md:text-3xl">
+					<div className="pointer-events-none absolute inset-x-0 top-1/2 flex items-center justify-center gap-3 font-fraunces text-xl italic text-white drop-shadow-md md:text-3xl">
 						<ChevronLeft />
 						Tap to drive
 						<ChevronRight />

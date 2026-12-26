@@ -89,8 +89,34 @@
 	grid-area: foot;
 }
 
+/* The board takes the lot, edge to edge, with the controls laid over it. */
+.game-stage-immersive .game-stage-board {
+	/* Off the grid, or "inset" would be measured from its own row. */
+	grid-area: auto;
+	position: absolute;
+	inset: 0;
+}
+.game-stage-immersive .game-stage-head,
+.game-stage-immersive .game-stage-hint {
+	position: relative;
+	z-index: 10;
+	margin-inline: 0.75rem;
+}
+.game-stage-immersive .game-stage-hint {
+	justify-self: center;
+}
+/* From here up the sound and menu dock stays on top, in this corner. */
+@media (min-width: 768px) {
+	.game-stage-immersive .game-stage-head {
+		margin-inline-end: 6.5rem;
+	}
+}
+.game-stage-immersive .game-stage-head {
+	padding-top: calc(0.75rem + env(safe-area-inset-top));
+}
+
 @media (max-height: 620px) and (min-width: 620px) {
-	.game-stage {
+	.game-stage:not(.game-stage-immersive) {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
 		grid-template-rows: auto auto minmax(0, 1fr);
 		grid-template-areas:

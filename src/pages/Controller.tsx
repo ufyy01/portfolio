@@ -169,6 +169,8 @@ const Controller = () => {
 	};
 
 	const game = session?.game ?? null;
+	/** Gets the whole screen: no margins, and no footer under it. */
+	const immersive = game === "danfoDash";
 	const Game = game && GAME_COMPONENTS[game];
 	const gameView = session && Game && (
 		<Game
@@ -200,7 +202,11 @@ const Controller = () => {
 					    `data-[vaul-drawer-direction=bottom]:max-h-[80vh]` outranks a
 					    plain max-height and was quietly clipping the stage. */}
 					<DrawerContent
-						className={`${drawerPanel} h-[92svh] data-[vaul-drawer-direction=bottom]:max-h-[92svh]`}
+						className={`${drawerPanel} ${
+							immersive
+								? "h-[100svh] pb-0 md:w-screen [&>div:first-child]:!hidden data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-[100svh]"
+								: "h-[92svh] data-[vaul-drawer-direction=bottom]:max-h-[92svh]"
+						}`}
 						style={{ WebkitOverflowScrolling: "touch" }}>
 						{game ? (
 							<>
@@ -210,7 +216,8 @@ const Controller = () => {
 								</DrawerDescription>
 								{/* No scroll container here — a game that scrolls is a game
 								    you're playing half of. */}
-								<div className="flex min-h-0 flex-1 flex-col px-3 pt-3 md:px-6 md:pt-4">
+								<div 
+									className={`flex min-h-0 flex-1 flex-col ${immersive ? "" : "px-3 pt-3 md:px-6 md:pt-4"}`}>
 									{gameView}
 								</div>
 							</>
@@ -291,13 +298,15 @@ const Controller = () => {
 							</div>
 						)}
 
-						<DrawerFooter className={game ? "py-2" : "py-3"}>
-							<DrawerClose asChild>
-								<Button size="lg" className={drawerCloseButton}>
-									Back to board
-								</Button>
-							</DrawerClose>
-						</DrawerFooter>
+						{!immersive && (
+							<DrawerFooter className={game ? "py-2" : "py-3"}>
+								<DrawerClose asChild>
+									<Button size="lg" className={drawerCloseButton}>
+										Back to board
+									</Button>
+								</DrawerClose>
+							</DrawerFooter>
+						)}
 					</DrawerContent>
 				</Drawer>
 			)}

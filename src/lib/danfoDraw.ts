@@ -2,10 +2,13 @@ import { COIN, Road, type Scenery, type Side } from "./danfo";
 
 /** Everything Danfo Dash paints. The road's rules are in lib/danfo. */
 
-/** The canvas is drawn in these units and scaled to whatever size it gets. */
+/** The road and its verges, in drawing units. They always fit across the view. */
 export const SIZE = 300;
+/** How much is on show, in those units. The road is centred in it. */
+export type View = { width: number; height: number };
 export const LANES = [90, 150, 210];
-const VAN_Y = 238;
+/** How far the van drives from the bottom edge. */
+const VAN_FROM_BOTTOM = 72;
 /** The middle of each verge, where the stalls and bus stops are. */
 const VERGE: Record<Side, number> = { left: 23, right: 277 };
 
@@ -35,9 +38,14 @@ function box(
 	ctx.fill();
 }
 
-function drawVan(ctx: CanvasRenderingContext2D, x: number, lean: number) {
+function drawVan(
+	ctx: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	lean: number,
+) {
 	ctx.save();
-	ctx.translate(x, VAN_Y);
+	ctx.translate(x, y);
 	ctx.rotate(lean);
 	ctx.fillStyle = "rgba(15,23,42,0.25)";
 	ctx.beginPath();
@@ -68,8 +76,8 @@ function drawScenery(
 	ctx: CanvasRenderingContext2D,
 	{ kind, look, side }: Scenery,
 	y: number,
+	x = VERGE[side],
 ) {
-	const x = VERGE[side];
 	if (kind === "palm") {
 		ctx.font = "38px sans-serif";
 		ctx.fillStyle = "#000";
@@ -134,28 +142,35 @@ function drawStop(
 
 export function drawRoad(
 	ctx: CanvasRenderingContext2D,
+	view: View,
 	road: Road,
 	distance: number,
 	x: number,
 	lean: number,
 	pops: Pop[] = [],
 ) {
-	const screenY = (at: number) => VAN_Y - (at - distance);
-	const visible = (y: number) => y > -45 && y < SIZE + 45;
+	const { width, height } = view;
+	const vanY = height - VAN_FROM_BOTTOM;
+	const screenY = (at: number) => vanY - (at - distance);
+	const visible = (y: number) => y > -45 && y < height + 45;
+	/** What is left over on each side of the road and its verges. */
+	const spare = (width - SIZE) / 2;
 
 	// Laterite verges, tarmac, and a kerb striped in danfo colours.
 	ctx.fillStyle = "#d6a172";
-	ctx.fillRect(0, 0, SIZE, SIZE);
+	ctx.fillRect(0, 0, width, height);
+	ctx.save();
+	ctx.translate(spare, 0);
 	ctx.fillStyle = "#475569";
-	ctx.fillRect(56, 0, 188, SIZE);
+	ctx.fillRect(56, 0, 188, height);
 	const scroll = distance % 40;
-	for (let y = -40; y < SIZE + 40; y += 20) {
+	for (let y = -40; y < height + 40; y += 20) {
 		ctx.fillStyle = (y / 20) % 2 === 0 ? "#facc15" : "#1e293b";
 		ctx.fillRect(50, y + scroll, 6, 20);
 		ctx.fillRect(244, y + scroll, 6, 20);
 	}
 	ctx.fillStyle = "rgba(255,255,255,0.55)";
-	for (let y = -40; y < SIZE; y += 40) {
+	for (let y = -40; y < height; y += 40) {
 		ctx.fillRect(118.5, y + scroll, 3, 20);
 		ctx.fillRect(178.5, y + scroll, 3, 20);
 	}
@@ -171,6 +186,17 @@ export function drawRoad(
 			(row) => row.stop?.side === item.side && Math.abs(row.at - item.at) < 48,
 		);
 		if (!crowded) drawScenery(ctx, item, y);
+		// On a wide screen the market carries on behind the front row.
+		const outwards = item.side === "left" ? -1 : 1;
+		for (let back = 1; back * 58 - 25 < spare; back++) {
+			const kind = (["palm", "stall", "crates"] as const)[(item.look + back) % 3];
+			drawScenery(
+				ctx,
+				{ ...item, kind, look: (item.look + back) % 3 },
+				y + (back % 2) * 34,
+				VERGE[item.side] + outwards * back * 58,
+			);
+		}
 	}
 
 	for (const row of road.rows) {
@@ -195,7 +221,7 @@ export function drawRoad(
 		});
 	}
 
-	drawVan(ctx, x, lean);
+	drawVan(ctx, x, vanY, lean);
 
 	for (const pop of pops) {
 		const progress = pop.age / POP_SECONDS;
@@ -204,8 +230,9 @@ export function drawRoad(
 		ctx.lineWidth = 4;
 		ctx.strokeStyle = "#1e293b";
 		ctx.fillStyle = "#fde047";
-		ctx.strokeText(pop.text, pop.x, VAN_Y - 42 - progress * 34);
-		ctx.fillText(pop.text, pop.x, VAN_Y - 42 - progress * 34);
+		ctx.strokeText(pop.text, pop.x, vanY - 42 - progress * 34);
+		ctx.fillText(pop.text, pop.x, vanY - 42 - progress * 34);
 	}
 	ctx.globalAlpha = 1;
+	ctx.restore();
 }
